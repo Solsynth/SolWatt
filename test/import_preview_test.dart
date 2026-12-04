@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solwatt/mail/import/mail_import_service.dart';
 import 'package:solwatt/mail/mail_settings_page.dart';
 import 'package:solwatt/network.dart';
+import 'package:material_ui/material_ui.dart' as mui;
 
 const _workspace = Workspace(
   id: 'ws-1',
@@ -130,7 +131,12 @@ void main() {
             builder: (context) => MaterialApp(
               locale: context.locale,
               supportedLocales: context.supportedLocales,
-              localizationsDelegates: context.localizationDelegates,
+              localizationsDelegates: [
+                ...context.localizationDelegates,
+                // material_ui fork widgets read their own
+                // MaterialLocalizations type; register its delegates.
+                ...mui.GlobalMaterialLocalizations.delegates,
+              ],
               builder: (context, child) => Overlay(
                 key: overlayKey,
                 initialEntries: [

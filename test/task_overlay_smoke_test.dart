@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solwatt/tasks/app_task.dart';
 import 'package:solwatt/tasks/task_overlay.dart';
 import 'package:solwatt/tasks/tasks_notifier.dart';
+import 'package:material_ui/material_ui.dart' as mui;
 
 void main() {
   SharedPreferences.setMockInitialValues({});
@@ -26,7 +27,12 @@ void main() {
             builder: (context) => MaterialApp(
               locale: context.locale,
               supportedLocales: context.supportedLocales,
-              localizationsDelegates: context.localizationDelegates,
+              localizationsDelegates: [
+                ...context.localizationDelegates,
+                // material_ui fork widgets read their own
+                // MaterialLocalizations type; register its delegates.
+                ...mui.GlobalMaterialLocalizations.delegates,
+              ],
               home: Consumer(
                 builder: (context, ref, _) {
                   final notifier = ref.read(appTasksProvider.notifier);

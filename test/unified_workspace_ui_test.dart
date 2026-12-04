@@ -8,7 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solwatt/core/config.dart';
 import 'package:solwatt/ideask/ideask_providers.dart';
 import 'package:solwatt/network.dart';
-import 'package:solwatt/shared/widgets/glass_effects.dart';
 import 'package:solwatt/shared/widgets/pill_surface.dart';
 import 'package:solwatt/shared/widgets/text_editing_focus.dart';
 import 'package:solwatt/shell/adaptive_workspace_shell.dart';
@@ -65,12 +64,9 @@ Widget _wrapApp(
     container: container,
     child: MaterialApp(
       theme: createSolWattTheme(Brightness.light),
-      home: GlassEffects(
-        enabled: false,
-        child: MediaQuery(
-          data: MediaQueryData(size: size),
-          child: child,
-        ),
+      home: MediaQuery(
+        data: MediaQueryData(size: size),
+        child: child,
       ),
     ),
   );

@@ -154,16 +154,6 @@ class AppSettingsHomePage extends ConsumerWidget {
                   ],
                 ),
               ),
-              SwitchListTile(
-                contentPadding: _kSettingsTilePadding,
-                secondary: const Icon(Symbols.blur_on_rounded),
-                title: Text('liquidGlassEffects'.tr()),
-                subtitle: Text('liquidGlassEffectsDescription'.tr()),
-                value: ref.watch(appGlassEffectsProvider),
-                onChanged: (value) => ref
-                    .read(appGlassEffectsProvider.notifier)
-                    .setEnabled(value),
-              ),
             ],
           ),
           if (AppIconService.instance.isSupported) ...[

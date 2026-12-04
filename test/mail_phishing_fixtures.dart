@@ -10,6 +10,7 @@ import 'package:solwatt/main.dart';
 import 'package:solwatt/network.dart';
 import 'package:solwatt/realtime/realtime.dart';
 import 'package:solwatt/websocket.dart';
+import 'package:material_ui/material_ui.dart' as mui;
 
 /// The server prints these verbatim in `authentication.warnings`; the reader
 /// maps them to catalog keys.
@@ -96,7 +97,12 @@ Widget localizationHarness(Widget child) => EasyLocalization(
     builder: (context) => MaterialApp(
       locale: context.locale,
       supportedLocales: context.supportedLocales,
-      localizationsDelegates: context.localizationDelegates,
+      localizationsDelegates: [
+        ...context.localizationDelegates,
+        // material_ui fork widgets read their own
+        // MaterialLocalizations type; register its delegates.
+        ...mui.GlobalMaterialLocalizations.delegates,
+      ],
       home: Scaffold(body: child),
     ),
   ),

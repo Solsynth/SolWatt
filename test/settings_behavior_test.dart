@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solwatt/core/config.dart';
 import 'package:solwatt/settings/app_settings_page.dart';
 import 'package:solwatt/theme.dart';
+import 'package:material_ui/material_ui.dart' as mui;
 
 void main() {
   testWidgets('theme mode and accent persist and drive the app theme', (
@@ -30,7 +31,12 @@ void main() {
             builder: (context) => MaterialApp(
               locale: context.locale,
               supportedLocales: context.supportedLocales,
-              localizationsDelegates: context.localizationDelegates,
+              localizationsDelegates: [
+                ...context.localizationDelegates,
+                // material_ui fork widgets read their own
+                // MaterialLocalizations type; register its delegates.
+                ...mui.GlobalMaterialLocalizations.delegates,
+              ],
               home: const Scaffold(body: AppSettingsHomePage()),
             ),
           ),
@@ -40,9 +46,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      tester.widget<DropdownButton<ThemeMode>>(
-        find.byType(DropdownButton<ThemeMode>),
-      ).value,
+      tester
+          .widget<DropdownButton<ThemeMode>>(
+            find.byType(DropdownButton<ThemeMode>),
+          )
+          .value,
       ThemeMode.system,
     );
     // Switch to dark.
@@ -51,9 +59,11 @@ void main() {
     await tester.tap(find.text('Dark').last);
     await tester.pumpAndSettle();
     expect(
-      tester.widget<DropdownButton<ThemeMode>>(
-        find.byType(DropdownButton<ThemeMode>),
-      ).value,
+      tester
+          .widget<DropdownButton<ThemeMode>>(
+            find.byType(DropdownButton<ThemeMode>),
+          )
+          .value,
       ThemeMode.dark,
     );
     expect(prefs.getString('app_theme_mode'), 'dark');

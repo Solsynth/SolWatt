@@ -305,14 +305,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.1.14"
-  data_assets:
-    dependency: transitive
-    description:
-      name: data_assets
-      sha256: "8bfdbf25ec8a0f4b5a3c993042c4ab9996ba354f0b03d40f4e360f3730d71cae"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.20.0"
   dbus:
     dependency: transitive
     description:
@@ -401,14 +393,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.0.2"
-  equatable:
-    dependency: transitive
-    description:
-      name: equatable
-      sha256: "3bce007a596ff8b3119c45d68aaef631272537c03d30e5d4534dd24bf4c5eaa2"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.1.0"
   fake_async:
     dependency: transitive
     description:
@@ -550,15 +534,6 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
-  flutter_app_update:
-    dependency: transitive
-    description:
-      path: "packages/flutter_app_update"
-      ref: "8f5cf5314564e77488490aafc8e2c723fc9dee23"
-      resolved-ref: "8f5cf5314564e77488490aafc8e2c723fc9dee23"
-      url: "https://src.solsynth.dev/SoSYS/Socommon.git"
-    source: git
-    version: "3.2.4"
   flutter_blurhash:
     dependency: "direct main"
     description:
@@ -575,19 +550,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.5.0"
-  flutter_gpu:
-    dependency: transitive
-    description: flutter
-    source: sdk
-    version: "0.0.0"
-  flutter_gpu_shaders:
-    dependency: transitive
-    description:
-      name: flutter_gpu_shaders
-      sha256: "1e8c5438c24e79629f5688c7b5dfd2b7cf09b36b443a806bc8c083cd8c04644a"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.5.2"
   flutter_hooks:
     dependency: "direct main"
     description:
@@ -841,14 +803,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.2.2"
-  flutter_shaders:
-    dependency: transitive
-    description:
-      name: flutter_shaders
-      sha256: "16cd456daf2fd6ed7ac0c5168716c5e2fe18f91d82631b775f1af9100fb3f586"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.1.5"
   flutter_staggered_grid_view:
     dependency: "direct main"
     description:
@@ -1047,8 +1001,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/island_editor"
-      ref: "8f5cf5314564e77488490aafc8e2c723fc9dee23"
-      resolved-ref: "8f5cf5314564e77488490aafc8e2c723fc9dee23"
+      ref: e75e0ee8c8d34ae032a514eb871ca59cc56b5fd6
+      resolved-ref: e75e0ee8c8d34ae032a514eb871ca59cc56b5fd6
       url: "https://src.solsynth.dev/SoSYS/Socommon.git"
     source: git
     version: "6.2.0"
@@ -1056,8 +1010,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/island_ui_foundation"
-      ref: "8f5cf5314564e77488490aafc8e2c723fc9dee23"
-      resolved-ref: "8f5cf5314564e77488490aafc8e2c723fc9dee23"
+      ref: e75e0ee8c8d34ae032a514eb871ca59cc56b5fd6
+      resolved-ref: e75e0ee8c8d34ae032a514eb871ca59cc56b5fd6
       url: "https://src.solsynth.dev/SoSYS/Socommon.git"
     source: git
     version: "1.0.0"
@@ -1149,14 +1103,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.1.0"
-  liquid_glass_renderer:
-    dependency: transitive
-    description:
-      name: liquid_glass_renderer
-      sha256: "5a57a498fffd29eb8373695346ae423e4d3879edf72335db57d0e31ff74ae54f"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.0.0-dev.2"
   listen:
     dependency: transitive
     description:
@@ -1293,14 +1239,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.0"
-  motor:
-    dependency: transitive
-    description:
-      name: motor
-      sha256: cbd49f21b00e568c2b1a55f134ed803614a107782f4fea7769693bca32940c58
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.1.0"
   nanoid:
     dependency: transitive
     description:
@@ -1790,8 +1728,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/solar_network_foundation"
-      ref: "8f5cf5314564e77488490aafc8e2c723fc9dee23"
-      resolved-ref: "8f5cf5314564e77488490aafc8e2c723fc9dee23"
+      ref: e75e0ee8c8d34ae032a514eb871ca59cc56b5fd6
+      resolved-ref: e75e0ee8c8d34ae032a514eb871ca59cc56b5fd6
       url: "https://src.solsynth.dev/SoSYS/Socommon.git"
     source: git
     version: "0.1.0"
@@ -1799,8 +1737,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/solar_network_sdk"
-      ref: "8f5cf5314564e77488490aafc8e2c723fc9dee23"
-      resolved-ref: "8f5cf5314564e77488490aafc8e2c723fc9dee23"
+      ref: e75e0ee8c8d34ae032a514eb871ca59cc56b5fd6
+      resolved-ref: e75e0ee8c8d34ae032a514eb871ca59cc56b5fd6
       url: "https://src.solsynth.dev/SoSYS/Socommon.git"
     source: git
     version: "1.0.0"
@@ -1808,8 +1746,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/solsynth_express"
-      ref: "8f5cf5314564e77488490aafc8e2c723fc9dee23"
-      resolved-ref: "8f5cf5314564e77488490aafc8e2c723fc9dee23"
+      ref: e75e0ee8c8d34ae032a514eb871ca59cc56b5fd6
+      resolved-ref: e75e0ee8c8d34ae032a514eb871ca59cc56b5fd6
       url: "https://src.solsynth.dev/SoSYS/Socommon.git"
     source: git
     version: "0.1.0"
@@ -2279,5 +2217,5 @@ packages:
     source: hosted
     version: "3.1.4"
 sdks:
-  dart: ">=3.13.0 <3.14.0"
+  dart: ">=3.13.0 <4.0.0"
   flutter: ">=3.47.0"

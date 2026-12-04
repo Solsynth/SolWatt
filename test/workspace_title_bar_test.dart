@@ -6,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:solwatt/core/config.dart';
 import 'package:solwatt/route.dart';
-import 'package:solwatt/shared/widgets/glass_effects.dart';
 import 'package:solwatt/shell/adaptive_workspace_shell.dart';
 import 'package:solwatt/shell/contextual_sidebar.dart';
 import 'package:solwatt/shell/mobile_workspace_chrome.dart';
@@ -39,12 +38,9 @@ Widget _app(
   container: container,
   child: MaterialApp(
     theme: createSolWattTheme(Brightness.light),
-    home: GlassEffects(
-      enabled: false,
-      child: MediaQuery(
-        data: MediaQueryData(size: size),
-        child: child,
-      ),
+    home: MediaQuery(
+      data: MediaQueryData(size: size),
+      child: child,
     ),
   ),
 );

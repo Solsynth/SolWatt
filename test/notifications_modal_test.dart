@@ -81,7 +81,12 @@ void main() {
             builder: (context) => MaterialApp(
               locale: context.locale,
               supportedLocales: context.supportedLocales,
-              localizationsDelegates: context.localizationDelegates,
+              localizationsDelegates: [
+                ...context.localizationDelegates,
+                // material_ui fork widgets read their own
+                // MaterialLocalizations type; register its delegates.
+                ...mui.GlobalMaterialLocalizations.delegates,
+              ],
               home: _forkChrome(NotificationModal(onDismiss: () {})),
             ),
           ),

@@ -177,39 +177,35 @@ class AppOverlayHost extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final glassEffects = ref.watch(appGlassEffectsProvider);
     // Read the Flutter theme here rather than capturing it: `Overlay` reads
     // `initialEntries` once, so the entry builders below keep the first frame's
     // closure. This widget re-runs on every app theme change, and the fork
     // theme it provides reaches the entries' own rebuilds through inheritance.
     return mui.Theme(
       data: createSolWattForkTheme(Theme.of(context), accentSeed),
-      child: GlassEffects(
-        enabled: glassEffects,
-        child: Overlay(
-          key: overlayKey,
-          initialEntries: [
-            OverlayEntry(
-              builder: (context) => AppWindowFrame(
-                isDesktopPlatform: AppWindowFrame.isPlatformDesktop,
-                title: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    'appName'.tr(),
-                    // The titlebar sits outside any Scaffold, so the default
-                    // text style would fall back to a light-mode color; pin it
-                    // to the active scheme explicitly.
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
+      child: Overlay(
+        key: overlayKey,
+        initialEntries: [
+          OverlayEntry(
+            builder: (context) => AppWindowFrame(
+              isDesktopPlatform: AppWindowFrame.isPlatformDesktop,
+              title: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  'appName'.tr(),
+                  // The titlebar sits outside any Scaffold, so the default
+                  // text style would fall back to a light-mode color; pin it
+                  // to the active scheme explicitly.
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                child: child ?? const SizedBox.shrink(),
               ),
+              child: child ?? const SizedBox.shrink(),
             ),
-            OverlayEntry(builder: (_) => const _WebSocketIndicator()),
-          ],
-        ),
+          ),
+          OverlayEntry(builder: (_) => const _WebSocketIndicator()),
+        ],
       ),
     );
   }

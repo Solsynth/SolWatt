@@ -15,6 +15,7 @@ import 'package:solar_network_sdk/solar_network_sdk.dart';
 import 'package:solwatt/core/config.dart';
 import 'package:solwatt/network.dart';
 import 'package:solwatt/route.dart';
+import 'package:material_ui/material_ui.dart' as mui;
 
 class _TestRouter extends RootStackRouter {
   @override
@@ -137,7 +138,12 @@ void main() {
               routerConfig: _TestRouter().config(),
               locale: context.locale,
               supportedLocales: context.supportedLocales,
-              localizationsDelegates: context.localizationDelegates,
+              localizationsDelegates: [
+                ...context.localizationDelegates,
+                // material_ui fork widgets read their own
+                // MaterialLocalizations type; register its delegates.
+                ...mui.GlobalMaterialLocalizations.delegates,
+              ],
             ),
           ),
         ),
