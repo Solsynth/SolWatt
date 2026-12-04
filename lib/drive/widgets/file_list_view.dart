@@ -16,6 +16,7 @@ import 'package:solwatt/core/widgets/content/cloud_file_actions_sheet.dart';
 import 'package:solwatt/core/widgets/content/file_info_sheet.dart';
 import 'package:solwatt/drive/favorites.dart';
 import 'package:solwatt/drive/screens/file_list.dart';
+import 'package:solwatt/drive/usage.dart';
 import 'package:solwatt/core/network.dart';
 import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:solwatt/core/services/responsive.dart';
@@ -188,6 +189,7 @@ Future<void> _deleteIndexedDriveItem({
   try {
     await ref.read(driveFileUploaderProvider).deleteFile(file.id);
     invalidateIndexedDriveViews(ref, tabId);
+    invalidateDriveStorageUsage(ref);
   } catch (_) {
     showSnackBar('failedToDeleteFile'.tr());
   } finally {
@@ -1399,6 +1401,7 @@ class FileListView extends HookConsumerWidget {
                         .read(driveFileUploaderProvider)
                         .deleteFile(fileItem.file.id);
                     invalidateIndexedDriveViews(ref, tabId);
+                    invalidateDriveStorageUsage(ref);
                   } catch (e) {
                     showSnackBar('failedToDeleteFile'.tr());
                   } finally {
@@ -1468,6 +1471,7 @@ class FileListView extends HookConsumerWidget {
     try {
       await ref.read(driveFileUploaderProvider).deleteFile(folder.id);
       invalidateIndexedDriveViews(ref, tabId);
+      invalidateDriveStorageUsage(ref);
     } catch (_) {
       showSnackBar('failedToDeleteFile'.tr());
     } finally {
@@ -1664,6 +1668,7 @@ class FileListView extends HookConsumerWidget {
             try {
               await ref.read(driveFileUploaderProvider).deleteFile(file.id);
               invalidateIndexedDriveViews(ref, tabId);
+              invalidateDriveStorageUsage(ref);
             } catch (e) {
               showSnackBar('failedToDeleteFile'.tr());
             } finally {
@@ -2282,6 +2287,7 @@ class FileListView extends HookConsumerWidget {
                         } else {
                           invalidateIndexedDriveViews(ref, tabId);
                         }
+                        invalidateDriveStorageUsage(ref);
                       } catch (e) {
                         showSnackBar('failedToDeleteFile'.tr());
                       } finally {
@@ -2663,6 +2669,7 @@ class FileListView extends HookConsumerWidget {
                   final uploader = ref.read(driveFileUploaderProvider);
                   await uploader.deleteFile(unindexedFileItem.file.id);
                   ref.invalidate(unindexedFileListFamilyProvider(tabId));
+                  invalidateDriveStorageUsage(ref);
                 } catch (e) {
                   showSnackBar('failedToDeleteFile'.tr());
                 } finally {
@@ -2852,6 +2859,7 @@ class FileListView extends HookConsumerWidget {
                     'clearedRecycledFilesCount'.tr(args: [count.toString()]),
                   );
                   ref.invalidate(unindexedFileListFamilyProvider(tabId));
+                  invalidateDriveStorageUsage(ref);
                 } catch (e) {
                   showSnackBar('failedToClearRecycledFiles'.tr());
                 } finally {

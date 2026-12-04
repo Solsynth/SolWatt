@@ -5,7 +5,11 @@ import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 part 'file_list.g.dart';
 
-@riverpod
+/// Cached for the session: the storage snapshot reads it through a provider
+/// that outlives any single drawer/sheet mount, so an autoDispose provider
+/// here would refetch on every meter remount. Refreshed via
+/// [invalidateDriveStorageUsage] after drive mutations.
+@Riverpod(keepAlive: true)
 Future<Map<String, dynamic>?> billingUsage(Ref ref) async {
   final driveApi = ref.read(solarNetworkClientProvider).drive;
   return driveApi.getTotalUsage();
@@ -583,7 +587,8 @@ class UnindexedFileListNotifier
   }
 }
 
-@riverpod
+/// Purchased-extra-quota breakdown; session-cached like [billingUsage].
+@Riverpod(keepAlive: true)
 Future<Map<String, dynamic>?> billingQuota(Ref ref) async {
   final driveApi = ref.read(solarNetworkClientProvider).drive;
   return driveApi.getQuota();

@@ -9,6 +9,7 @@ import 'package:solar_network_foundation/solar_network_foundation.dart'
     as foundation;
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
+import 'package:solwatt/drive/usage.dart';
 import 'package:solwatt/network.dart';
 import 'package:solwatt/tasks/app_task.dart';
 import 'package:solwatt/tasks/tasks_notifier.dart';
@@ -335,6 +336,7 @@ Future<List<SnCloudFile>?> uploadLocalCloudFiles(
       }
     }
     invalidateWorkspaceDrive(ref);
+    invalidateDriveStorageUsage(ref);
     return uploaded;
   } catch (error, stack) {
     _uploadLog.warning('Upload failed', error, stack);

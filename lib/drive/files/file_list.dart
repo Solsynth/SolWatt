@@ -15,6 +15,7 @@ import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:solwatt/drive/favorites.dart';
 import 'package:solwatt/drive/screens/file_list.dart';
+import 'package:solwatt/drive/usage.dart';
 import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:solwatt/core/config.dart';
 import 'package:solwatt/core/network.dart';
@@ -679,6 +680,7 @@ class FileListScreen extends HookConsumerWidget {
                           unindexedFileListFamilyProvider(activeTab!.id),
                         );
                       }
+                      invalidateDriveStorageUsage(ref);
                       showSnackBar(
                         'deletedFilesCount'.tr(args: [count.toString()]),
                       );
@@ -1127,6 +1129,7 @@ class FileListScreen extends HookConsumerWidget {
     }
 
     invalidateIndexedDriveViews(ref, tabId);
+    invalidateDriveStorageUsage(ref);
   }
 
   Future<void> _uploadDroppedFiles(
@@ -1180,6 +1183,7 @@ class FileListScreen extends HookConsumerWidget {
           .then((uploadedFile) {
             if (uploadedFile != null) {
               invalidateIndexedDriveViews(ref, tabId);
+              invalidateDriveStorageUsage(ref);
             }
           })
           .catchError((error) {

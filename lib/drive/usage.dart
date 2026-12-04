@@ -7,6 +7,12 @@ import 'package:solwatt/workspaces/workspace_management.dart';
 /// Used/available bytes for the active drive, plus the raw usage maps its
 /// overview sheet reads. The contextual sidebar owns the figures, so the meter
 /// and the sheet come from one snapshot.
+///
+/// The provider is session-cached (not autoDispose): the meter lives inside
+/// drawers and sheets that mount on every open, and an autoDispose provider
+/// would refetch billing usage and quota for each of those mounts — visible
+/// as the sheet rebuilding on every drawer drag. Invalidate it through
+/// [invalidateDriveStorageUsage] when stored bytes actually change.
 class DriveStorageSnapshot {
   const DriveStorageSnapshot({
     required this.usedBytes,
@@ -30,8 +36,7 @@ class DriveStorageSnapshot {
       totalBytes > 0 ? (usedBytes / totalBytes).clamp(0.0, 1.0) : 0.0;
 }
 
-final driveStorageUsageProvider =
-    FutureProvider.autoDispose<DriveStorageSnapshot?>((ref) async {
+final driveStorageUsageProvider = FutureProvider<DriveStorageSnapshot?>((ref) async {
       final workspace = await ref.watch(selectedWorkspaceProvider.future);
       if (workspace != null && !workspace.isIndividual) {
         // The workspace console reads the same endpoint, so the two surfaces
@@ -63,3 +68,13 @@ final driveStorageUsageProvider =
         quota: quota,
       );
     });
+
+/// Drops the cached storage snapshot so the next meter/sheet read refetches
+/// it. The snapshot is session-cached, so it only refreshes on workspace
+/// change unless something that alters stored bytes calls this — uploads,
+/// deletes, recycle purges.
+void invalidateDriveStorageUsage(WidgetRef ref) {
+  ref.invalidate(billingUsageProvider);
+  ref.invalidate(billingQuotaProvider);
+  ref.invalidate(driveStorageUsageProvider);
+}
