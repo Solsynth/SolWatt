@@ -10,10 +10,10 @@ import 'package:solwatt/gate/gate_page.dart';
 import 'package:solwatt/mail/mail_screen.dart';
 import 'package:solwatt/mail/mail_settings_page.dart';
 import 'package:solwatt/main.dart';
+import 'package:solwatt/profile/profile_page.dart';
 import 'package:solwatt/settings/about_page.dart';
 import 'package:solwatt/settings/app_settings_page.dart';
 import 'package:solwatt/workspaces/workspace_detail_screen.dart';
-import 'package:solwatt/workspaces/workspace_management_screen.dart';
 
 part 'route.gr.dart';
 
@@ -29,9 +29,8 @@ class AppRouter extends RootStackRouter {
   List<AutoRoute> get routes => [
     AutoRoute(page: GateRoute.page, initial: true),
     AutoRoute(page: FileDetailRoute.page, path: '/files/:id'),
-    // Workspace console: the registry list and the per-workspace detail.
-    // Top-level (outside the shell) so either page covers the tab bar.
-    AutoRoute(page: WorkspaceManagementRoute.page, path: '/workspaces'),
+    // Workspace detail console: top-level (outside the shell) so it covers the
+    // tab bar. The workspace registry itself lives on the Profile tab.
     AutoRoute(page: WorkspaceDetailRoute.page, path: '/workspaces/:slug'),
     AutoRoute(
       page: AppShellRoute.page,

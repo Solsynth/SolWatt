@@ -173,7 +173,7 @@ Future<void> _pumpShell(WidgetTester tester, Size size) async {
     ),
   );
   for (var attempt = 0; attempt < 40; attempt++) {
-    if (find.byIcon(Symbols.menu).evaluate().isNotEmpty) break;
+    if (find.byIcon(Symbols.menu_rounded).evaluate().isNotEmpty) break;
     await tester.pump(const Duration(milliseconds: 50));
   }
   await tester.pumpAndSettle(
@@ -189,28 +189,16 @@ void main() {
   ) async {
     await _pumpShell(tester, const Size(420, 900));
 
-    await tester.tap(find.byIcon(Symbols.menu));
+    // Navigate to Profile via the bottom navigation pill.
+    await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
 
-    // The console entry lives on the profile page — the drawer only switches
-    // workspaces. Profile is a drawer destination.
-    await tester.tap(
-      find.descendant(
-        of: find.byType(NavigationDrawer),
-        matching: find.text('Profile'),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byTooltip('Manage workspaces'));
-    await tester.pumpAndSettle();
-
-    // Management screen: the registry of the account's workspaces.
+    // The workspace list lives directly on the profile page (no separate
+    // management screen).
     expect(find.text('Test Workspace'), findsOneWidget);
     expect(find.text('Acme Team'), findsOneWidget);
-    expect(find.byType(FloatingActionButton), findsOneWidget);
 
-    // Open the per-workspace console.
+    // Open the per-workspace console directly from the profile page.
     await tester.tap(find.text('Acme Team'));
     await tester.pumpAndSettle();
 

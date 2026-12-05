@@ -19,7 +19,6 @@ import 'package:solwatt/core/auth_wiring.dart';
 import 'package:solwatt/core/config.dart';
 import 'package:solwatt/core/drive_wiring.dart';
 import 'package:solwatt/firebase_options.dart';
-import 'package:solwatt/flywheel/flywheel_page.dart';
 import 'package:solwatt/mail/mail_screen.dart';
 import 'package:solwatt/network.dart';
 import 'package:solwatt/notifications/notifications.dart';
@@ -30,7 +29,6 @@ import 'package:solwatt/shell/adaptive_workspace_shell.dart';
 import 'package:solwatt/tasks/task_overlay.dart';
 import 'package:solwatt/shared/widgets/window_frame.dart';
 import 'package:solwatt/theme.dart';
-import 'package:solwatt/ui/account_avatar.dart';
 import 'package:solwatt/ui/cloud_files.dart';
 import 'package:solwatt/ui/page_scaffold.dart';
 import 'package:solwatt/websocket.dart';
@@ -1389,136 +1387,6 @@ class _WebSocketIndicator extends ConsumerWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-@RoutePage()
-class ProfilePage extends ConsumerWidget {
-  const ProfilePage({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(userInfoProvider);
-
-    return PageScaffold(
-      title: 'profile'.tr(),
-      subtitle: 'accountAndWorkspaces'.tr(),
-      // The bottom bar already names the place, so a phone spends no row on
-      // a title; the account card leads the page instead.
-      showAppBar: isWideScreen(context),
-      action: IconButton.filledTonal(
-        tooltip: 'refresh'.tr(),
-        onPressed: () {
-          ref.invalidate(solWattProfileProvider);
-          ref.invalidate(userInfoProvider);
-          ref.invalidate(workspacesProvider);
-        },
-        icon: const Icon(Symbols.refresh),
-      ),
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Card(
-                  child: profile.when(
-                    loading: () => ListTile(
-                      leading: const SizedBox.square(
-                        dimension: 48,
-                        child: Center(
-                          child: SizedBox.square(
-                            dimension: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        ),
-                      ),
-                      title: Text('loadingProfile'.tr()),
-                    ),
-                    error: (_, _) => ListTile(
-                      leading: const IconBadge(icon: Symbols.person, size: 48),
-                      title: Text('solarNetworkAccount'.tr()),
-                    ),
-                    data: (user) {
-                      if (user == null) return const SizedBox.shrink();
-                      return ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        leading: AccountAvatar(
-                          displayName: user.solWattDisplayName,
-                          avatarUrl: user.solWattAvatarUrl,
-                          radius: 26,
-                        ),
-                        title: Text(user.solWattDisplayName),
-                        subtitle: Text('@${user.name}'),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 24),
-                // Sign-out, merged in from the former Settings page. Settings
-                // and About are their own destinations (the Settings tab and
-                // its About child), so the account page carries neither.
-                Card(
-                  child: ListTile(
-                    leading: const IconBadge(icon: Symbols.logout),
-                    title: Text('signOutAction'.tr()),
-                    onTap: () async {
-                      await ref.read(authenticatorProvider).clear();
-                      await clearSelectedWorkspace(
-                        ref.read(secureStorageProvider),
-                      );
-                      invalidateSessionScope(ref);
-                      if (!context.mounted) return;
-                      context.router.replaceAll([
-                        const PageRouteInfo(gateRouteName),
-                      ]);
-                    },
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SectionHeader(
-                  title: 'yourWorkspaces'.tr(),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton.filledTonal(
-                        tooltip: 'manageWorkspaces'.tr(),
-                        onPressed: () => context.router.pushPath('/workspaces'),
-                        icon: const Icon(Symbols.settings, size: 18),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton.tonalIcon(
-                        onPressed: () => createWorkspaceAction(context, ref),
-                        icon: const Icon(Symbols.add, size: 18),
-                        label: Text('new'.tr()),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: WorkspaceList(
-              manageActions: true,
-              scrollable: false,
-              onActivate: (workspace) async {
-                await activateWorkspaceAction(ref, workspace);
-              },
-            ),
-          ),
-          // Flywheel is account activity, so it lives under Profile instead of
-          // taking a destination of its own in the rail.
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
-          const SliverToBoxAdapter(child: FlywheelSection()),
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
-        ],
       ),
     );
   }

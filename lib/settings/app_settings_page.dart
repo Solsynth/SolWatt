@@ -14,9 +14,12 @@ import 'package:solwatt/shared/widgets/alert.dart';
 import 'package:solwatt/theme.dart';
 import 'package:solwatt/ui/page_scaffold.dart';
 
-/// Tile padding for settings rows, matching Solian's settings list so the
-/// leading icons sit clear of the card edge.
-const _kSettingsTilePadding = EdgeInsets.only(left: 24, right: 16);
+/// Tile padding for settings rows, matching Solian's settings list so leading
+/// icons sit comfortably clear of the tonal island edge.
+const _kSettingsTilePadding = EdgeInsets.symmetric(
+  horizontal: SolSpace.xl,
+  vertical: SolSpace.xs,
+);
 
 /// Settings tab host: the settings list is the tab's root and About pushes on
 /// top of it, so opening About keeps the shell and comes back to the list.
@@ -28,10 +31,11 @@ class AppSettingsPage extends StatelessWidget {
   Widget build(BuildContext context) => const AutoRouter();
 }
 
-/// App-wide preferences: display language, appearance (theme mode and accent
-/// color), and the app icon. Mirrors Solian's Appearance settings category;
-/// preferences persist in SharedPreferences and the theme/locale apply
-/// app-wide, while the icon choice is stored by the iOS/macOS runner.
+/// App-wide preferences: display language, appearance (theme mode, accent
+/// color, and app icon), update checks, and About.
+///
+/// Preferences persist in SharedPreferences and apply app-wide; the app icon
+/// choice is stored by the iOS/macOS runner.
 @RoutePage()
 class AppSettingsHomePage extends ConsumerWidget {
   const AppSettingsHomePage({super.key});
@@ -54,117 +58,153 @@ class AppSettingsHomePage extends ConsumerWidget {
     return PageScaffold(
       title: 'settings'.tr(),
       subtitle: 'settingsSubtitle'.tr(),
+      maxContentWidth: 720,
       // The bottom bar already names the place, so a phone spends no row on
       // a title; the settings list starts at the top.
       showAppBar: isWideScreen(context),
       child: ListView(
         // The phone's floating navigation overlays the page, so the list
-        // reserves its clearance to keep the last rows reachable.
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        // reserves clearance to keep the last rows comfortably reachable.
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.paddingOf(context).bottom + SolSpace.xxl,
+        ),
         children: [
-          _SettingsSection(
+          IslandSection(
             title: 'settingsLanguageSection'.tr(),
             children: [
               ListTile(
                 contentPadding: _kSettingsTilePadding,
                 leading: const Icon(Symbols.translate),
                 title: Text('settingsDisplayLanguage'.tr()),
-                trailing: DropdownButtonHideUnderline(
-                  child: DropdownButton<Locale?>(
-                    value: context.locale,
-                    items: [
-                      for (final locale in context.supportedLocales)
-                        DropdownMenuItem<Locale?>(
-                          value: locale,
-                          child: Text(
-                            AppSettingsHomePage.languageDisplayName(
-                              context,
-                              locale,
-                            ),
+                trailing: _SettingsDropdown<Locale?>(
+                  value: context.locale,
+                  items: [
+                    for (final locale in context.supportedLocales)
+                      DropdownMenuItem<Locale?>(
+                        value: locale,
+                        child: Text(
+                          AppSettingsHomePage.languageDisplayName(
+                            context,
+                            locale,
                           ),
                         ),
-                      DropdownMenuItem<Locale?>(
-                        value: null,
-                        child: Text('settingsLanguageSystem'.tr()),
                       ),
-                    ],
-                    onChanged: (value) {
-                      if (value == null) {
-                        context.resetLocale();
-                      } else {
-                        context.setLocale(value);
-                      }
-                    },
-                  ),
+                    DropdownMenuItem<Locale?>(
+                      value: null,
+                      child: Text('settingsLanguageSystem'.tr()),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value == null) {
+                      context.resetLocale();
+                    } else {
+                      context.setLocale(value);
+                    }
+                  },
                 ),
               ),
             ],
           ),
           const SizedBox(height: SolSpace.xl),
-          _SettingsSection(
+          IslandSection(
             title: 'settingsAppearanceSection'.tr(),
             children: [
               ListTile(
                 contentPadding: _kSettingsTilePadding,
                 leading: const Icon(Symbols.dark_mode),
                 title: Text('settingsThemeMode'.tr()),
-                trailing: DropdownButtonHideUnderline(
-                  child: DropdownButton<ThemeMode>(
-                    value: themeMode,
-                    items: [
-                      DropdownMenuItem(
-                        value: ThemeMode.system,
-                        child: Text('settingsThemeModeSystem'.tr()),
-                      ),
-                      DropdownMenuItem(
-                        value: ThemeMode.light,
-                        child: Text('settingsThemeModeLight'.tr()),
-                      ),
-                      DropdownMenuItem(
-                        value: ThemeMode.dark,
-                        child: Text('settingsThemeModeDark'.tr()),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        ref.read(appThemeModeProvider.notifier).set(value);
-                      }
-                    },
-                  ),
+                trailing: _SettingsDropdown<ThemeMode>(
+                  value: themeMode,
+                  items: [
+                    DropdownMenuItem(
+                      value: ThemeMode.system,
+                      child: Text('settingsThemeModeSystem'.tr()),
+                    ),
+                    DropdownMenuItem(
+                      value: ThemeMode.light,
+                      child: Text('settingsThemeModeLight'.tr()),
+                    ),
+                    DropdownMenuItem(
+                      value: ThemeMode.dark,
+                      child: Text('settingsThemeModeDark'.tr()),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      ref.read(appThemeModeProvider.notifier).set(value);
+                    }
+                  },
                 ),
               ),
-              ListTile(
-                contentPadding: _kSettingsTilePadding,
-                leading: const Icon(Symbols.palette),
-                title: Text('settingsAccentColor'.tr()),
-                subtitle: Text('settingsAccentColorDescription'.tr()),
-              ),
               Padding(
-                // Align the swatches with the title text: tile padding (24) +
-                // leading column (40) + title gap (16).
-                padding: const EdgeInsets.fromLTRB(80, 0, 16, 16),
-                child: Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
+                padding: const EdgeInsets.fromLTRB(
+                  SolSpace.xl,
+                  SolSpace.sm,
+                  SolSpace.xl,
+                  SolSpace.lg,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final color in kAccentColorOptions)
-                      _AccentDot(
-                        color: color,
-                        selected: accent == color.toARGB32(),
-                        onTap: () => ref
-                            .read(appAccentColorProvider.notifier)
-                            .set(accent == color.toARGB32() ? null : color),
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Icon(
+                            Symbols.palette,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(width: SolSpace.lg),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'settingsAccentColor'.tr(),
+                                style: Theme.of(context).textTheme.bodyLarge,
+                              ),
+                              const SizedBox(height: SolSpace.xxs),
+                              Text(
+                                'settingsAccentColorDescription'.tr(),
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                              const SizedBox(height: SolSpace.md),
+                              Wrap(
+                                spacing: SolSpace.md,
+                                runSpacing: SolSpace.md,
+                                children: [
+                                  for (final color in kAccentColorOptions)
+                                    _AccentDot(
+                                      color: color,
+                                      selected: accent == color.toARGB32(),
+                                      onTap: () => ref
+                                          .read(appAccentColorProvider.notifier)
+                                          .set(
+                                            accent == color.toARGB32()
+                                                ? null
+                                                : color,
+                                          ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
-            ],
-          ),
-          if (AppIconService.instance.isSupported) ...[
-            const SizedBox(height: SolSpace.xl),
-            _SettingsSection(
-              title: 'settingsAppIconSection'.tr(),
-              children: [
+              if (AppIconService.instance.isSupported)
                 ListTile(
                   contentPadding: _kSettingsTilePadding,
                   leading: const Icon(Symbols.app_shortcut),
@@ -179,13 +219,12 @@ class AppSettingsHomePage extends ConsumerWidget {
                     builder: (_) => const _AppIconSheet(),
                   ),
                 ),
-              ],
-            ),
-          ],
+            ],
+          ),
           const SizedBox(height: SolSpace.xl),
           const _UpdatesSection(),
           const SizedBox(height: SolSpace.xl),
-          _SettingsSection(
+          IslandSection(
             title: 'about'.tr(),
             children: [
               ListTile(
@@ -204,57 +243,64 @@ class AppSettingsHomePage extends ConsumerWidget {
   }
 }
 
-/// A quiet section label over one tonal island.
-///
-/// Island UI separates regions by tone: the card is a slightly deeper sheet of
-/// the same paper, with no outline and no rules between rows.
-class _SettingsSection extends StatelessWidget {
-  const _SettingsSection({required this.title, required this.children});
+/// Tonal pill wrapper around [DropdownButton] so inline pickers sit cleanly
+/// inside Island rows without raw Material underlines.
+class _SettingsDropdown<T> extends StatelessWidget {
+  const _SettingsDropdown({
+    required this.value,
+    required this.items,
+    required this.onChanged,
+  });
 
-  final String title;
-  final List<Widget> children;
+  final T value;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T?> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: SolSpace.sm),
-          child: Text(
-            title.toUpperCase(),
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-              letterSpacing: 1.2,
-              fontWeight: FontWeight.w700,
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(SolRadius.sm),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: SolSpace.md,
+          vertical: SolSpace.xs,
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<T>(
+            value: value,
+            items: items,
+            onChanged: onChanged,
+            isDense: true,
+            borderRadius: BorderRadius.circular(SolRadius.sm),
+            dropdownColor: scheme.surfaceContainerHigh,
+            style: text.bodyMedium?.copyWith(
+              color: scheme.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
+            icon: Padding(
+              padding: const EdgeInsets.only(left: SolSpace.xs),
+              child: Icon(
+                Symbols.expand_more,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ),
         ),
-        Material(
-          color: scheme.surfaceContainerLow,
-          elevation: 0,
-          surfaceTintColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(SolRadius.card),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
 
-/// Update checks against the Solsynth Express distribution service, mirroring
-/// Solian's block: the launch check's switch, the release channel, the newest
-/// published release (opens the release sheet) and cleanup of the artifacts
-/// the installer leaves behind in temporary storage.
+/// Update checks against the Solsynth Express distribution service: the launch
+/// check switch, release channel picker, newest published release (opens the
+/// release sheet), and cleanup of temporary installer artifacts.
 class _UpdatesSection extends HookConsumerWidget {
   const _UpdatesSection();
 
@@ -263,16 +309,18 @@ class _UpdatesSection extends HookConsumerWidget {
     final updateChecksEnabled = ref.watch(updateChecksEnabledProvider);
     final updateChannel = ref.watch(updateChannelProvider);
     final latestReleaseRefreshNonce = useState(0);
-    final updateService = UpdateService(
-      channel: updateChannel,
-      productId: kDistributionProductId,
-      enabled: updateChecksEnabled,
+    final updateService = useMemoized(
+      () => UpdateService(
+        channel: updateChannel,
+        productId: kDistributionProductId,
+        enabled: updateChecksEnabled,
+      ),
+      [updateChannel, updateChecksEnabled],
     );
     final latestRelease = useFuture(
       useMemoized(() => updateService.fetchLatestRelease(), [
         latestReleaseRefreshNonce.value,
-        updateChecksEnabled,
-        updateChannel,
+        updateService,
       ]),
     );
     final remoteChannels = useFuture(
@@ -299,29 +347,30 @@ class _UpdatesSection extends HookConsumerWidget {
       return name;
     }
 
-    return _SettingsSection(
+    final isFetchingRelease =
+        latestRelease.connectionState == ConnectionState.waiting;
+
+    return IslandSection(
       title: 'settingsUpdatesSection'.tr(),
+      trailing: IconButton(
+        visualDensity: VisualDensity.compact,
+        icon: const Icon(Symbols.refresh, size: 18),
+        tooltip: 'refresh'.tr(),
+        onPressed: isFetchingRelease
+            ? null
+            : () => latestReleaseRefreshNonce.value++,
+      ),
       children: [
         ListTile(
           contentPadding: _kSettingsTilePadding,
           leading: const Icon(Symbols.update),
           title: Text('settingsCheckForUpdates'.tr()),
           subtitle: Text('settingsCheckForUpdatesHelper'.tr()),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Switch(
-                value: updateChecksEnabled,
-                onChanged: (value) => ref
-                    .read(updateChecksEnabledProvider.notifier)
-                    .setEnabled(value),
-              ),
-              IconButton(
-                icon: const Icon(Symbols.refresh),
-                tooltip: 'refresh'.tr(),
-                onPressed: () => latestReleaseRefreshNonce.value++,
-              ),
-            ],
+          trailing: Switch(
+            value: updateChecksEnabled,
+            onChanged: (value) => ref
+                .read(updateChecksEnabledProvider.notifier)
+                .setEnabled(value),
           ),
           // Manual checks run even while the launch check is switched off.
           onTap: () async {
@@ -341,29 +390,24 @@ class _UpdatesSection extends HookConsumerWidget {
               : remoteChannels.hasError
               ? Text('settingsReleaseChannelFetchFailed'.tr())
               : null,
-          trailing: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: updateChannel,
-              items: [
-                for (final name in channelNames)
-                  DropdownMenuItem(
-                    value: name,
-                    child: Text(channelLabel(name)),
-                  ),
-              ],
-              onChanged: (value) {
-                if (value != null) {
-                  ref.read(updateChannelProvider.notifier).setChannel(value);
-                }
-              },
-            ),
+          trailing: _SettingsDropdown<String>(
+            value: updateChannel,
+            items: [
+              for (final name in channelNames)
+                DropdownMenuItem(value: name, child: Text(channelLabel(name))),
+            ],
+            onChanged: (value) {
+              if (value != null) {
+                ref.read(updateChannelProvider.notifier).setChannel(value);
+              }
+            },
           ),
         ),
         ListTile(
           contentPadding: _kSettingsTilePadding,
           leading: const Icon(Symbols.cloud_download),
           title: Text('settingsLatestRelease'.tr()),
-          subtitle: latestRelease.connectionState == ConnectionState.waiting
+          subtitle: isFetchingRelease
               ? Text('settingsLatestReleaseLoading'.tr())
               : latestRelease.hasError
               ? Text('settingsLatestReleaseUnavailable'.tr())
@@ -413,30 +457,26 @@ class _AccentDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: selected ? scheme.primary : scheme.outlineVariant,
-            width: selected ? 3 : 1,
-          ),
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(SolRadius.pill),
+        child: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: selected
+              ? Icon(
+                  Symbols.check,
+                  size: 20,
+                  color: color.computeLuminance() > 0.5
+                      ? Colors.black87
+                      : Colors.white,
+                )
+              : null,
         ),
-        child: selected
-            ? Icon(
-                Symbols.check,
-                size: 20,
-                color: color.computeLuminance() > 0.5
-                    ? Colors.black87
-                    : Colors.white,
-              )
-            : null,
       ),
     );
   }
@@ -497,17 +537,14 @@ class _AppIconSheet extends HookConsumerWidget {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(17),
-                border: Border.all(
-                  color: selected
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.outlineVariant,
-                  width: selected ? 3 : 1,
-                ),
+                color: selected
+                    ? theme.colorScheme.primaryContainer
+                    : theme.colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(18),
               ),
-              padding: const EdgeInsets.all(2),
+              padding: const EdgeInsets.all(4),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(13),
+                borderRadius: BorderRadius.circular(14),
                 child: Image.asset(asset, fit: BoxFit.cover),
               ),
             ),

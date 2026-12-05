@@ -575,19 +575,3 @@ class WorkspaceDetailRouteArgs {
   @override
   int get hashCode => key.hashCode ^ slug.hashCode;
 }
-
-/// generated route for
-/// [WorkspaceManagementPage]
-class WorkspaceManagementRoute extends PageRouteInfo<void> {
-  const WorkspaceManagementRoute({List<PageRouteInfo>? children})
-    : super(WorkspaceManagementRoute.name, initialChildren: children);
-
-  static const String name = 'WorkspaceManagementRoute';
-
-  static PageInfo page = PageInfo(
-    name,
-    builder: (data) {
-      return const WorkspaceManagementPage();
-    },
-  );
-}

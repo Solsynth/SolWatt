@@ -232,6 +232,104 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
+/// A quiet section heading over a single tonal Island card.
+///
+/// Island UI separates regions by tone: the surface is a slightly deeper sheet
+/// of the same paper (`surfaceContainerLow`), with generous rounding
+/// ([SolRadius.card]), no elevation, and no divider rules between rows.
+class IslandSection extends StatelessWidget {
+  const IslandSection({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.children,
+    this.child,
+    this.uppercaseTitle = false,
+  }) : assert(
+         (children != null) != (child != null),
+         'Provide either children or child to IslandSection.',
+       );
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final List<Widget>? children;
+  final Widget? child;
+  final bool uppercaseTitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final displayTitle = uppercaseTitle ? title.toUpperCase() : title;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            SolSpace.xs,
+            0,
+            SolSpace.xs,
+            SolSpace.sm,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      displayTitle,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        letterSpacing: uppercaseTitle ? 1.1 : 0.2,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (subtitle case final String subtitle) ...[
+                      const SizedBox(height: SolSpace.xxs),
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[
+                const SizedBox(width: SolSpace.sm),
+                trailing!,
+              ],
+            ],
+          ),
+        ),
+        Material(
+          color: scheme.surfaceContainerLow,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SolRadius.card),
+          ),
+          child:
+              child ??
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children!,
+              ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Status / priority chip using MD3 tonal surfaces.
 class StatusChip extends StatelessWidget {
   const StatusChip({

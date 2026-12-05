@@ -139,10 +139,7 @@ class _WorkspaceSwitcherSheet extends ConsumerWidget {
               ),
               const Spacer(),
               TextButton.icon(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  context.router.push(const WorkspaceManagementRoute());
-                },
+                onPressed: () => onSelectLens(WorkspaceLens.profile),
                 icon: const Icon(Symbols.swap_horiz_rounded, size: 16),
                 label: Text('switch'.tr()),
               ),

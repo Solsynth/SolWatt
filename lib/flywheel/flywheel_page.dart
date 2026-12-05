@@ -6,6 +6,7 @@ import 'package:island_ui_foundation/island_ui_foundation.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import 'package:solwatt/network.dart';
+import 'package:solwatt/theme.dart';
 import 'package:solwatt/ui/alert.dart';
 import 'package:solwatt/ui/page_scaffold.dart';
 
@@ -78,36 +79,11 @@ class _FlywheelFrame extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [const _FlywheelHeader(), child],
+  Widget build(BuildContext context) => IslandSection(
+    title: 'flywheel'.tr(),
+    subtitle: 'flywheelSubtitle'.tr(),
+    child: child,
   );
-}
-
-class _FlywheelHeader extends StatelessWidget {
-  const _FlywheelHeader({this.trailing});
-
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(title: 'flywheel'.tr(), trailing: trailing),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Text(
-            'flywheelSubtitle'.tr(),
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 class _FlywheelWorkspaceSection extends ConsumerWidget {
@@ -118,54 +94,52 @@ class _FlywheelWorkspaceSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final apps = ref.watch(flywheelAppsProvider(workspaceId));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _FlywheelHeader(
-          trailing: IconButton(
-            tooltip: 'refresh'.tr(),
-            onPressed: () => ref.invalidate(flywheelAppsProvider(workspaceId)),
-            icon: const Icon(Symbols.refresh, size: 20),
-          ),
+    return IslandSection(
+      title: 'flywheel'.tr(),
+      subtitle: 'flywheelSubtitle'.tr(),
+      trailing: IconButton(
+        visualDensity: VisualDensity.compact,
+        tooltip: 'refresh'.tr(),
+        onPressed: () => ref.invalidate(flywheelAppsProvider(workspaceId)),
+        icon: const Icon(Symbols.refresh, size: 18),
+      ),
+      child: apps.when(
+        loading: () => const Padding(
+          padding: EdgeInsets.symmetric(vertical: SolSpace.xxl),
+          child: Center(child: CircularProgressIndicator()),
         ),
-        apps.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: CircularProgressIndicator()),
-          ),
-          error: (error, _) {
-            final denied =
-                error is DioException && error.response?.statusCode == 403;
-            return _FlywheelNotice(
-              icon: denied ? Symbols.lock : Symbols.error,
-              title: denied
-                  ? 'flywheelOwnerRequired'.tr()
-                  : 'flywheelLoadFailed'.tr(),
-              message: denied
-                  ? 'flywheelOwnerRequiredDetail'.tr()
-                  : wattApiErrorMessage(error),
-              action: OutlinedButton.icon(
-                onPressed: () =>
-                    ref.invalidate(flywheelAppsProvider(workspaceId)),
-                icon: const Icon(Symbols.refresh),
-                label: Text('retry'.tr()),
-              ),
-            );
-          },
-          data: (apps) => apps.isEmpty
-              ? _FlywheelNotice(
-                  icon: Symbols.sync,
-                  title: 'flywheelNoSaves'.tr(),
-                  message: 'flywheelNoSavesHint'.tr(),
-                )
-              : _FlywheelAppList(workspaceId: workspaceId, apps: apps),
-        ),
-      ],
+        error: (error, _) {
+          final denied =
+              error is DioException && error.response?.statusCode == 403;
+          return _FlywheelNotice(
+            icon: denied ? Symbols.lock : Symbols.error,
+            title: denied
+                ? 'flywheelOwnerRequired'.tr()
+                : 'flywheelLoadFailed'.tr(),
+            message: denied
+                ? 'flywheelOwnerRequiredDetail'.tr()
+                : wattApiErrorMessage(error),
+            action: FilledButton.tonalIcon(
+              onPressed: () =>
+                  ref.invalidate(flywheelAppsProvider(workspaceId)),
+              icon: const Icon(Symbols.refresh, size: 18),
+              label: Text('retry'.tr()),
+            ),
+          );
+        },
+        data: (apps) => apps.isEmpty
+            ? _FlywheelNotice(
+                icon: Symbols.sync,
+                title: 'flywheelNoSaves'.tr(),
+                message: 'flywheelNoSavesHint'.tr(),
+              )
+            : _FlywheelAppList(workspaceId: workspaceId, apps: apps),
+      ),
     );
   }
 }
 
-/// Compact empty/error/loading state that fits the profile page's scroll view.
+/// Compact empty/error/loading state that fits inside the Flywheel island.
 class _FlywheelNotice extends StatelessWidget {
   const _FlywheelNotice({
     required this.icon,
@@ -183,28 +157,26 @@ class _FlywheelNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            Icon(icon, size: 28, color: scheme.onSurfaceVariant),
-            const SizedBox(height: 8),
-            Text(title, textAlign: TextAlign.center, style: text.titleSmall),
-            if (message case final String message) ...[
-              const SizedBox(height: 4),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-            ],
-            if (action case final Widget action) ...[
-              const SizedBox(height: 12),
-              action,
-            ],
+    return Padding(
+      padding: const EdgeInsets.all(SolSpace.xl),
+      child: Column(
+        children: [
+          Icon(icon, size: 28, color: scheme.onSurfaceVariant),
+          const SizedBox(height: SolSpace.sm),
+          Text(title, textAlign: TextAlign.center, style: text.titleSmall),
+          if (message case final String message) ...[
+            const SizedBox(height: SolSpace.xs),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
           ],
-        ),
+          if (action case final Widget action) ...[
+            const SizedBox(height: SolSpace.md),
+            action,
+          ],
+        ],
       ),
     );
   }
@@ -229,19 +201,12 @@ class _FlywheelAppList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var index = 0; index < apps.length; index++) ...[
-            if (index > 0) const Divider(height: 1),
-            _FlywheelAppTile(
-              app: apps[index],
-              onOpen: () => _open(context, ref, apps[index]),
-            ),
-          ],
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final app in apps)
+          _FlywheelAppTile(app: app, onOpen: () => _open(context, ref, app)),
+      ],
     );
   }
 }
@@ -256,6 +221,10 @@ class _FlywheelAppTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final product = _flywheelProducts[app.appId];
     return ListTile(
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: SolSpace.xl,
+        vertical: SolSpace.xs,
+      ),
       leading: _FlywheelProductIcon(product: product),
       title: Text(product?.name ?? app.appId),
       subtitle: Text(
