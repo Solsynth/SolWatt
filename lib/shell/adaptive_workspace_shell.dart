@@ -425,6 +425,13 @@ class _AdaptiveWorkspaceShellState
         TabsRouterScope.of(context)?.controller.activeRouterCanPop() ?? false;
     final showsLensDocument = tabs.activeTab?.lens == _activeLens;
     final showFooterPill = !nestedPage && !showsLensDocument;
+    // The phone's bottom bar carries the same lenses the rail does: Ideask's
+    // rework hides the Todo lens there too.
+    final ideaskVisible = ref.watch(ideaskEntryVisibleProvider);
+    final navLenses = [
+      for (final lens in kShellLenses)
+        if (isLensVisibleInNavigation(lens, ideaskVisible: ideaskVisible)) lens,
+    ];
 
     return CallbackShortcuts(
       bindings: {
@@ -547,12 +554,16 @@ class _AdaptiveWorkspaceShellState
                       child: Builder(
                         builder: (context) {
                           final mq = MediaQuery.of(context);
-                          // The pill's clearance is only reserved while the
-                          // pill is on screen: a nested page owns the bottom
-                          // inset, so its content may sit against the edge.
+                          // The strip above owns the status-bar inset, so the
+                          // canvas is stripped of it: a lens' app bar or
+                          // SafeArea must not pay for the inset a second
+                          // time — that was the dead band under the switcher.
+                          // The nav bar's clearance is only reserved while
+                          // the bar is on screen: a nested page owns the
+                          // bottom inset, so its content may sit at the edge.
                           final bottomViewReserve = showFooterPill
                               ? mq.viewPadding.bottom +
-                                    MobileFloatingActionPill.bottomClearance
+                                    MobileBottomNavBar.bottomClearance
                               : mq.viewPadding.bottom;
                           final bottomPaddingReserve = math.max(
                             mq.padding.bottom,
@@ -561,6 +572,7 @@ class _AdaptiveWorkspaceShellState
                           return MediaQuery(
                             data: mq.copyWith(
                               padding: mq.padding.copyWith(
+                                top: 0,
                                 bottom: bottomPaddingReserve,
                               ),
                               viewPadding: mq.viewPadding.copyWith(
@@ -575,8 +587,9 @@ class _AdaptiveWorkspaceShellState
                   ],
                 ),
                 if (showFooterPill)
-                  MobileFloatingActionPill(
-                    onOpenOmnibox: _openOmnibox,
+                  MobileBottomNavBar(
+                    lenses: navLenses,
+                    activeLens: _activeLens,
                     onSelectLens: _selectLens,
                   ),
                 MobilePeekSheet(onOpenFullView: _switchToEntity),

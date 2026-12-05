@@ -169,7 +169,7 @@ void main() {
   );
 
   testWidgets(
-    'Mobile (<600px) uses Top Switcher + PillSurface Floating Pill (no BottomNavigationBar) and DraggableScrollableSheet Peek',
+    'Mobile (<600px) uses Top Switcher + PillSurface Bottom Nav (no BottomNavigationBar) and DraggableScrollableSheet Peek',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -192,16 +192,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Never use 4-tab BottomNavigationBar
+      // Never use the legacy 4-tab BottomNavigationBar; the lens bar is the
+      // pill NavigationBar with the create action beside it.
       expect(find.byType(BottomNavigationBar), findsNothing);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(NavigationBar), findsOneWidget);
 
-      // Top bar: the lens switcher merged into the title strip, plus the
-      // Floating Bottom Action Pill (PillSurface).
+      // Top bar: the lens switcher merged into the title strip; the bottom is
+      // Solian's floating pill navigation bar.
       expect(find.byType(MobileLensSwitcher), findsOneWidget);
-      expect(find.byType(MobileFloatingActionPill), findsOneWidget);
+      expect(find.byType(MobileBottomNavBar), findsOneWidget);
       expect(find.byType(PillSurface), findsWidgets);
-      expect(find.text('Search mail, tasks, pages, files…'), findsOneWidget);
 
       // Open Peek -> MobilePeekSheet (DraggableScrollableSheet)
       container
@@ -221,7 +221,7 @@ void main() {
   );
 
   testWidgets(
-    'Mobile (<600px) reserves bottom pill clearance so child FABs sit above MobileFloatingActionPill',
+    'Mobile (<600px) reserves bottom bar clearance so child FABs sit above MobileBottomNavBar',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -251,13 +251,13 @@ void main() {
       await tester.pumpAndSettle();
 
       final fabRect = tester.getRect(find.byType(FloatingActionButton));
-      final pillRect = tester.getRect(find.byType(MobileFloatingActionPill));
-      expect(fabRect.bottom, lessThanOrEqualTo(pillRect.top));
+      final barRect = tester.getRect(find.byType(MobileBottomNavBar));
+      expect(fabRect.bottom, lessThanOrEqualTo(barRect.top));
     },
   );
 
   testWidgets(
-    'Mobile (<600px) hides the footer pill while a document owns the lens',
+    'Mobile (<600px) hides the bottom nav while a document owns the lens',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -279,10 +279,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(MobileFloatingActionPill), findsOneWidget);
+      expect(find.byType(MobileBottomNavBar), findsOneWidget);
 
       // A page is a pane of the Todo lens: opening it takes the canvas from
-      // the lens' root, so the footer omnibox steps aside.
+      // the lens' root, so the bottom nav steps aside.
       container
           .read(workspaceTabsProvider.notifier)
           .claim(
@@ -291,14 +291,14 @@ void main() {
             title: 'Q3 Roadmap',
           );
       await tester.pumpAndSettle();
-      expect(find.byType(MobileFloatingActionPill), findsNothing);
+      expect(find.byType(MobileBottomNavBar), findsNothing);
 
-      // Closing the document returns the lens to its root and the pill.
+      // Closing the document returns the lens to its root and the bar.
       container
           .read(workspaceTabsProvider.notifier)
           .close(WorkspaceTab.keyFor(WorkspaceDomain.pages, 'page-q3'));
       await tester.pumpAndSettle();
-      expect(find.byType(MobileFloatingActionPill), findsOneWidget);
+      expect(find.byType(MobileBottomNavBar), findsOneWidget);
     },
   );
 

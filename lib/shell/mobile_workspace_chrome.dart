@@ -228,10 +228,7 @@ class _WorkspaceSwitcherSheet extends ConsumerWidget {
             const _DriveSheetControls(),
           ],
           const SizedBox(height: SolSpace.lg),
-          for (final lens in [
-            WorkspaceLens.profile,
-            WorkspaceLens.settings,
-          ])
+          for (final lens in [WorkspaceLens.profile, WorkspaceLens.settings])
             WorkspaceListRow(
               selected: activeLens == lens,
               leading: lens == WorkspaceLens.profile
@@ -250,19 +247,27 @@ class _WorkspaceSwitcherSheet extends ConsumerWidget {
   }
 }
 
-/// Mobile (< 600px) Floating Bottom Action Pill (Omnibox 75% + Create 25%)
-/// positioned 16px above the bottom safe area using Solian's [PillSurface].
-class MobileFloatingActionPill extends ConsumerWidget {
-  /// Vertical space from the bottom safe area to the top edge of the pill
-  /// (`16px` bottom margin + `56px` pill height).
-  static const double bottomClearance = 72;
+/// Mobile (< 600px) bottom navigation: the lenses the navigation carries as
+/// icon-only destinations inside a floating [PillSurface] capsule — Solian's
+/// pill bar — with the create action as an icon button on the same row.
+class MobileBottomNavBar extends ConsumerWidget {
+  /// Vertical space from the bottom safe area to the top edge of the bar
+  /// (`SolSpace.md` bottom margin + `56px` bar height).
+  static const double bottomClearance = SolSpace.md + 56;
 
-  final VoidCallback onOpenOmnibox;
+  /// Lenses the bar offers, in order. The shell already filters the ones
+  /// navigation must not carry, so the bar renders this list as given.
+  final List<WorkspaceLens> lenses;
+
+  /// The lens the canvas currently shows.
+  final WorkspaceLens activeLens;
+
   final ValueChanged<WorkspaceLens> onSelectLens;
 
-  const MobileFloatingActionPill({
+  const MobileBottomNavBar({
     super.key,
-    required this.onOpenOmnibox,
+    required this.lenses,
+    required this.activeLens,
     required this.onSelectLens,
   });
 
@@ -274,65 +279,46 @@ class MobileFloatingActionPill extends ConsumerWidget {
     return Positioned(
       left: SolSpace.lg,
       right: SolSpace.lg,
-      bottom: bottomSafe + 16,
+      bottom: bottomSafe + SolSpace.md,
       child: PillSurface(
         t: 1.0,
         radius: SolRadius.pillRadius,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: SolSpace.sm,
-          vertical: 6,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: SolSpace.xs),
         child: SizedBox(
-          height: 44,
+          height: 56,
           child: Row(
             children: [
-              // Left (75%): Search mail, tasks, pages, files...
               Expanded(
-                flex: 3,
-                child: InkWell(
-                  borderRadius: SolRadius.pillRadius,
-                  onTap: onOpenOmnibox,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: SolSpace.md,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Symbols.search_rounded,
-                          size: 18,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: SolSpace.sm),
-                        Expanded(
-                          child: Text(
-                            'searchPlaceholder'.tr(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: scheme.onSurfaceVariant),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                child: NavigationBar(
+                  height: 56,
+                  // The capsule is the surface: the bar itself floats on it
+                  // transparently, with the selected lens ringed as usual.
+                  backgroundColor: Colors.transparent,
+                  indicatorColor: scheme.secondaryContainer,
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
+                  selectedIndex: lenses
+                      .indexOf(activeLens)
+                      .clamp(0, lenses.length - 1),
+                  onDestinationSelected: (index) => onSelectLens(lenses[index]),
+                  destinations: [
+                    for (final lens in lenses)
+                      NavigationDestination(
+                        tooltip: '',
+                        icon: Icon(lens.icon),
+                        selectedIcon: Icon(lens.icon, fill: 1),
+                        label: lens.label,
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(width: SolSpace.xs),
-              // Right (25%): Primary + button
-              Expanded(
-                flex: 1,
-                child: FilledButton.icon(
-                  onPressed: () => _showQuickCreateSheet(context, ref),
-                  icon: const Icon(Symbols.add_rounded, size: 18),
-                  label: Text('new'.tr()),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(0, 40),
-                    shape: const StadiumBorder(),
-                  ),
-                ),
+              IconButton.filledTonal(
+                tooltip: 'new'.tr(),
+                onPressed: () => _showQuickCreateSheet(context, ref),
+                icon: const Icon(Symbols.add_rounded, size: 22),
+                style: IconButton.styleFrom(minimumSize: const Size(44, 44)),
               ),
+              const SizedBox(width: SolSpace.xs),
             ],
           ),
         ),
