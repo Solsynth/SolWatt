@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:solwatt/core/network.dart';
@@ -108,7 +109,7 @@ final driveFavoriteEntitiesProvider =
           WorkspaceEntityRef(
             id: file.id,
             domain: WorkspaceDomain.drive,
-            title: file.name.isEmpty ? 'Untitled' : file.name,
+            title: file.name.isEmpty ? 'untitled'.tr() : file.name,
             subtitle: paths[file.id] ?? '/',
             mimeType: file.mimeType,
             byteSize: file.size,

@@ -11,6 +11,7 @@ import 'package:island_ui_foundation/island_ui_foundation.dart';
 import 'package:material_ui/material_ui.dart' as mui;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 import 'package:solwatt/core/widgets/content/file_viewer_contents.dart';
@@ -59,19 +60,23 @@ ResponseBody _json(Object body, [int status = 200]) => ResponseBody.fromString(
   },
 );
 
-SnCloudFile _file({int size = 20}) => SnCloudFile(
+SnCloudFile _file({
+  int size = 20,
+  String name = 'notes.md',
+  String mimeType = 'text/markdown',
+}) => SnCloudFile(
   id: 'file-1',
   accountId: 'account-1',
   description: null,
   indexed: true,
   isFolder: false,
   isMarkedRecycle: false,
-  name: 'notes.md',
+  name: name,
   object: SnCloudFileObject(
     id: 'object-1',
     size: size,
     meta: const {},
-    mimeType: 'text/markdown',
+    mimeType: mimeType,
     hash: 'hash-1',
     hasCompression: false,
     hasThumbnail: false,
@@ -85,7 +90,7 @@ SnCloudFile _file({int size = 20}) => SnCloudFile(
   resourceIdentifier: 'file-1',
   storageId: null,
   storageUrl: null,
-  mimeType: 'text/markdown',
+  mimeType: mimeType,
   applicationType: null,
   usage: null,
   permissionStatus: null,
@@ -109,6 +114,7 @@ class _StubAssetLoader extends AssetLoader {
     'discardChangesPrompt': 'Discard unsaved changes?',
     'editFileContent': 'Edit file',
     'fileContentLoadFailed': 'Failed to load file content: {}',
+    'fileContentPlaceholder': 'Write Markdown…',
     'fileSaveFailed': 'Failed to save file: {}',
     'fileSaved': 'File saved',
     'markdownPreview': 'Preview',
@@ -127,6 +133,19 @@ SolarNetworkClient _client(_DriveStub stub) {
   dio.httpClientAdapter = stub;
   return SolarNetworkClient.fromDio(dio);
 }
+
+/// The text the shared block editor paints, read from its document.
+String _editorText(WidgetTester tester) => tester
+    .widget<SolarBlockEditor>(
+      find.byType(SolarBlockEditor, skipOffstage: false),
+    )
+    .controller
+    .editorState
+    .document
+    .root
+    .children
+    .map((node) => node.delta?.toPlainText() ?? '')
+    .join('\n');
 
 Widget _harness({required SolarNetworkClient client, required Widget child}) {
   // Toasts land on the foundation overlay the app configures in `main.dart`.
@@ -171,7 +190,9 @@ void main() {
     const edited = '# Title\n\nedited body';
     final stub = _DriveStub({
       'GET /drive/files/file-1': _text(original),
-      'PUT /drive/files/file-1': _json(_file(size: edited.length).toJson()),
+      'PUT /drive/files/file-1/content': _json(
+        _file(size: edited.length).toJson(),
+      ),
     });
     SnCloudFile? saved;
 
@@ -193,6 +214,15 @@ void main() {
 
     await tester.tap(find.byTooltip('Edit file'));
     await tester.pumpAndSettle();
+    // Markdown opens in the shared block editor, not the raw field.
+    expect(find.byType(SolarBlockEditor), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(_editorText(tester), contains('original body'));
+
+    // The source toggle still edits the raw bytes, which is what a save sends.
+    await tester.tap(find.byTooltip('Source'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
     expect(find.text(original), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), edited);
@@ -202,7 +232,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     final put = stub.requests.singleWhere((request) => request.method == 'PUT');
-    expect(put.uri.path, '/drive/files/file-1');
+    expect(put.uri.path, '/drive/files/file-1/content');
     expect(put.uri.queryParameters['workspace_id'], 'ws-1');
     expect(put.data, edited);
     expect(
@@ -212,9 +242,38 @@ void main() {
 
     // Back to the rendered view, with the refreshed metadata handed to the host.
     expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.byTooltip('Preview'));
+    await tester.pumpAndSettle();
     expect(find.byType(MarkdownBody), findsOneWidget);
     expect(saved?.id, 'file-1');
     expect(saved?.size, edited.length);
+  });
+
+  testWidgets('plain text files keep the monospace editor', (tester) async {
+    await EasyLocalization.ensureInitialized();
+    const original = 'key = value\nsecond line';
+    final stub = _DriveStub({
+      'GET /drive/files/file-1': _text(original),
+    });
+
+    await tester.pumpWidget(
+      _harness(
+        client: _client(stub),
+        child: TextFileContent(
+          item: _file(name: 'notes.txt', mimeType: 'text/plain'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Edit file'));
+    await tester.pumpAndSettle();
+
+    // Code and plain text would not survive a block round-trip.
+    expect(find.byType(SolarBlockEditor), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text(original), findsOneWidget);
+    expect(find.byTooltip('Source'), findsNothing);
   });
 
   testWidgets('a refused save keeps the draft and reports the server error', (
@@ -224,7 +283,7 @@ void main() {
     const original = '# Title';
     final stub = _DriveStub({
       'GET /drive/files/file-1': _text(original),
-      'PUT /drive/files/file-1': _json({'error': 'forbidden'}, 403),
+      'PUT /drive/files/file-1/content': _json({'error': 'forbidden'}, 403),
     });
 
     await tester.pumpWidget(
@@ -236,6 +295,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Edit file'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Source'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '# Title\n\nrejected');
     await tester.pump();

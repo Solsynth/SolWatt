@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:auto_route/auto_route.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter/services.dart';
@@ -62,7 +63,9 @@ class FileDetailScreen extends HookConsumerWidget {
     if (fileAsync.hasError) {
       return AppScaffold(
         isNoBackground: true,
-        body: Center(child: Text(fileAsync.error.toString())),
+        body: Center(
+          child: Text('${'failedToLoad'.tr()}: ${fileAsync.error}'),
+        ),
       );
     }
 
@@ -126,7 +129,7 @@ class FileDetailScreen extends HookConsumerWidget {
               child: MediaIconButton(
                 icon: Icons.close,
                 onPressed: () => Navigator.of(context).pop(),
-                tooltip: 'Close',
+                tooltip: 'close'.tr(),
               ),
             ),
             titleSpacing: 8,
@@ -204,7 +207,7 @@ class FileDetailScreen extends HookConsumerWidget {
             Center(
               child: MediaIconButton(
                 icon: Icons.save_alt,
-                tooltip: 'Save',
+                tooltip: 'save'.tr(),
                 onPressed: () => ref
                     .read(driveFileDownloaderProvider)
                     .saveToGallery(
@@ -223,7 +226,7 @@ class FileDetailScreen extends HookConsumerWidget {
             Center(
               child: MediaIconButton(
                 icon: Icons.save_alt,
-                tooltip: 'Download',
+                tooltip: 'download'.tr(),
                 onPressed: () => ref
                     .read(driveFileDownloaderProvider)
                     .downloadWithProgress(
@@ -243,7 +246,7 @@ class FileDetailScreen extends HookConsumerWidget {
       Center(
         child: MediaIconButton(
           icon: Icons.info_outline,
-          tooltip: 'Info',
+          tooltip: 'info'.tr(),
           onPressed: showInfoSheet,
         ),
       ),
@@ -339,7 +342,7 @@ class _FileTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = file.name.isEmpty ? 'File Details' : file.name;
+    final name = file.name.isEmpty ? 'fileDetails'.tr() : file.name;
     final meta = <String>[
       if (file.mimeType.isNotEmpty) file.mimeType,
       if (file.size > 0) formatFileSize(file.size),

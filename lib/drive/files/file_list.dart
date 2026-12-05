@@ -26,6 +26,7 @@ import 'package:solwatt/shared/widgets/app_scaffold.dart';
 import 'package:solwatt/shell/workspace_tabs.dart';
 import 'package:solwatt/workspace/workspace_models.dart';
 import 'package:solwatt/core/widgets/content/file_viewer_contents.dart';
+import 'package:solwatt/shared/widgets/content/media_playback.dart';
 import 'package:solwatt/shared/widgets/responsive_sidebar.dart';
 import 'package:solwatt/drive/widgets/file_list_view.dart';
 import 'package:solwatt/core/widgets/content/file_info_sheet.dart';
@@ -165,6 +166,11 @@ class FileListScreen extends HookConsumerWidget {
     void closeViewedFile() {
       final file = viewingFile.value;
       if (file == null) return;
+      // Closing the tab removes the inline player; stop its media instead of
+      // letting dispose hand it to the dock/PiP.
+      unawaited(
+        ref.read(mediaPlaybackProvider.notifier).stopIfPlayingFile(file.id),
+      );
       viewingFile.value = null;
       ref
           .read(workspaceTabsProvider.notifier)

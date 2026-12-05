@@ -38,7 +38,7 @@ class DriveStorageMeter extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             Text(
-              'Storage',
+              'storage'.tr(),
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: scheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
@@ -66,7 +66,12 @@ class DriveStorageMeter extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          '${formatFileSize(storage.usedBytes)} of ${formatFileSize(storage.totalBytes)}',
+          'storageUsedOfTotal'.tr(
+            namedArgs: {
+              'used': formatFileSize(storage.usedBytes),
+              'total': formatFileSize(storage.totalBytes),
+            },
+          ),
           style: Theme.of(
             context,
           ).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),

@@ -24,16 +24,20 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 import 'package:solwatt/ui/markdown.dart';
+import 'package:solwatt/workspace/editor/solar_editor.dart';
 
 /// Text file viewer with an optional in-place editor.
 ///
-/// Markdown files render through [MarkdownTextContent] and can be flipped to
-/// their source. Saving replaces the file's bytes through
-/// `PUT /drive/files/:id/content` (DysonFS `PUT /api/files/:id/content`): the
-/// backing object is overwritten in place, so the file keeps its id, parent and
-/// permissions, and the server queues a rehash to refresh hash/MIME/derived
-/// content. The server stays the authority on writes — a rejected save (no
-/// write permission, file locked by another editor) is surfaced, not hidden.
+/// Markdown files render through [MarkdownTextContent] and are edited with the
+/// same block editor as pages and mail (`SolarBlockEditor`), so a document
+/// looks the same here as it does in the composer; the toolbar's source toggle
+/// falls back to a plain-text field for bytes that are not prose. Saving
+/// replaces the file's bytes through `PUT /drive/files/:id/content` (DysonFS
+/// `PUT /api/files/:id/content`): the backing object is overwritten in place,
+/// so the file keeps its id, parent and permissions, and the server queues a
+/// rehash to refresh hash/MIME/derived content. The server stays the authority
+/// on writes — a rejected save (no write permission, file locked by another
+/// editor) is surfaced, not hidden.
 class TextFileContent extends HookConsumerWidget {
   final IDisplayableCloudFile item;
 
@@ -66,14 +70,15 @@ class TextFileContent extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final serverUrl = ref.watch(serverUrlProvider);
-    final uri = Uri.parse('$serverUrl/drive/files/${item.id}')
-        .replace(
-          queryParameters: {
-            if (workspaceId != null && workspaceId!.isNotEmpty)
-              'workspace_id': workspaceId!,
-          },
-        )
-        .toString();
+    final uri = Uri.parse('$serverUrl/drive/files/${item.id}').replace(
+      queryParameters: {
+        if (workspaceId != null && workspaceId!.isNotEmpty)
+          'workspace_id': workspaceId!,
+      },
+    );
+    // The bare file route only serves reads; overwriting bytes lives on the
+    // `/content` sub-route (DysonFS `PUT /api/files/:id/content`).
+    final contentUri = uri.replace(path: '${uri.path}/content').toString();
     final client = ref.read(solarNetworkClientProvider);
 
     final text = useState<String?>(null);
@@ -83,20 +88,69 @@ class TextFileContent extends HookConsumerWidget {
     final isSaving = useState(false);
     final showSource = useState(false);
     final controller = useTextEditingController();
+    // Markdown is what the shared block editor round-trips; plain text and
+    // code stay on the monospace field so indentation and syntax survive.
+    final editor = useMemoized(
+      () => editable && _isMarkdown
+          ? createSolarEditor(
+              ref: ref,
+              placeholder: 'fileContentPlaceholder'.tr(),
+              workspaceId: workspaceId,
+            )
+          : null,
+      [item.id, editable],
+    );
+    // The editor normalizes markdown on load, so the dirty check baselines on
+    // its serialization rather than the raw bytes.
+    final savedMarkdown = useState('');
+    final editorFocus = useMemoized(() => FocusNode(), []);
+    // Bumped on every editor transaction so the dirty marker follows the block
+    // editor the same way useListenable follows the text field.
+    final editorRevision = useState(0);
     // Rebuild on every keystroke so the dirty marker and save button follow.
     useListenable(controller);
+
+    // A new file starts fresh, even when the caller reuses this widget.
+    useEffect(() {
+      showSource.value = false;
+      isEditing.value = false;
+      return null;
+    }, [item.id]);
+
+    useEffect(() {
+      final target = editor;
+      if (target == null) return null;
+      void bump() => editorRevision.value++;
+      target.contentChanged.addListener(bump);
+      return () {
+        target.contentChanged.removeListener(bump);
+        target.dispose();
+      };
+    }, [editor]);
+    useEffect(() => () => editorFocus.dispose(), [editorFocus]);
+
+    /// Whether editing runs through the block editor rather than the raw field.
+    final usesBlockEditor = _isMarkdown && !showSource.value && editor != null;
 
     useEffect(() {
       var cancelled = false;
       isLoading.value = true;
       loadError.value = null;
       client.dio
-          .get<String>(uri, options: Options(responseType: ResponseType.plain))
+          .get<String>(
+            uri.toString(),
+            options: Options(responseType: ResponseType.plain),
+          )
           .then((response) {
             if (cancelled) return;
             final body = response.data ?? '';
             text.value = body;
             controller.text = body;
+            final target = editor;
+            if (target != null) {
+              target.setMarkdown(body);
+              savedMarkdown.value = target.markdown;
+            }
             isLoading.value = false;
           })
           .catchError((Object error) {
@@ -105,18 +159,25 @@ class TextFileContent extends HookConsumerWidget {
             isLoading.value = false;
           });
       return () => cancelled = true;
-    }, [uri]);
+    }, [uri, editor]);
 
     Future<void> save() async {
-      final content = controller.text;
+      final content = usesBlockEditor ? editor.markdown : controller.text;
       isSaving.value = true;
       try {
         final response = await client.dio.put<Map<String, dynamic>>(
-          uri,
+          contentUri,
           data: content,
           options: Options(contentType: 'text/plain; charset=utf-8'),
         );
         text.value = content;
+        final target = editor;
+        if (target != null) {
+          // Saving from the source field leaves the block editor on the old
+          // document; adopt the accepted bytes before leaving edit mode.
+          if (!usesBlockEditor) target.setMarkdown(content);
+          savedMarkdown.value = target.markdown;
+        }
         isEditing.value = false;
         final payload = response.data;
         if (payload != null) {
@@ -133,7 +194,11 @@ class TextFileContent extends HookConsumerWidget {
     }
 
     Future<void> discard() async {
-      if (controller.text != (text.value ?? '')) {
+      final saved = text.value ?? '';
+      final dirty = usesBlockEditor
+          ? editor.markdown != savedMarkdown.value
+          : controller.text != saved;
+      if (dirty) {
         final confirmed = await showConfirmAlert(
           'discardChangesPrompt'.tr(),
           'discardChanges'.tr(),
@@ -141,8 +206,41 @@ class TextFileContent extends HookConsumerWidget {
         );
         if (!confirmed) return;
       }
-      controller.text = text.value ?? '';
+      controller.text = saved;
+      editor?.setMarkdown(saved);
       isEditing.value = false;
+    }
+
+    /// Flips between the block editor and the raw Markdown field, carrying the
+    /// current draft across so neither surface throws away edits.
+    void toggleSource() {
+      final target = editor;
+      if (isEditing.value && target != null) {
+        if (showSource.value) {
+          target.setMarkdown(controller.text);
+          // The source field owned the caret; hand it back to the block editor.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (editorFocus.context != null) editorFocus.requestFocus();
+          });
+        } else {
+          final saved = text.value ?? '';
+          // A pristine document hands the field the exact bytes that were
+          // loaded, not the editor's normalized Markdown.
+          controller.text = target.markdown == savedMarkdown.value
+              ? saved
+              : target.markdown;
+        }
+      }
+      showSource.value = !showSource.value;
+    }
+
+    void beginEditing() {
+      isEditing.value = true;
+      if (usesBlockEditor) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (editorFocus.context != null) editorFocus.requestFocus();
+        });
+      }
     }
 
     if (isLoading.value) {
@@ -157,22 +255,33 @@ class TextFileContent extends HookConsumerWidget {
     }
 
     final content = text.value ?? '';
-    final isDirty = controller.text != content;
+    final isDirty = isEditing.value &&
+        (usesBlockEditor
+            ? editor.markdown != savedMarkdown.value
+            : controller.text != content);
 
     Widget viewer;
     if (isEditing.value) {
-      viewer = TextField(
-        controller: controller,
-        expands: true,
-        maxLines: null,
-        autofocus: true,
-        textAlignVertical: TextAlignVertical.top,
-        style: const TextStyle(fontFamily: 'monospace', fontSize: 14),
-        decoration: const InputDecoration(
-          border: InputBorder.none,
-          contentPadding: EdgeInsets.all(16),
-        ),
-      );
+      final target = editor;
+      if (usesBlockEditor && target != null) {
+        viewer = Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          child: solarBlockEditor(target, focusNode: editorFocus),
+        );
+      } else {
+        viewer = TextField(
+          controller: controller,
+          expands: true,
+          maxLines: null,
+          autofocus: true,
+          textAlignVertical: TextAlignVertical.top,
+          style: const TextStyle(fontFamily: 'monospace', fontSize: 14),
+          decoration: const InputDecoration(
+            border: InputBorder.none,
+            contentPadding: EdgeInsets.all(16),
+          ),
+        );
+      }
     } else if (_isMarkdown && !showSource.value) {
       viewer = SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -217,6 +326,20 @@ class TextFileContent extends HookConsumerWidget {
                         onPressed: isSaving.value ? null : discard,
                         icon: const Icon(Symbols.close),
                       ),
+                      if (_isMarkdown)
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          iconSize: 18,
+                          tooltip: showSource.value
+                              ? 'markdownPreview'.tr()
+                              : 'markdownSource'.tr(),
+                          onPressed: toggleSource,
+                          icon: Icon(
+                            showSource.value
+                                ? Symbols.visibility
+                                : Symbols.code,
+                          ),
+                        ),
                     ] else if (_isMarkdown)
                       IconButton(
                         visualDensity: VisualDensity.compact,
@@ -224,7 +347,7 @@ class TextFileContent extends HookConsumerWidget {
                         tooltip: showSource.value
                             ? 'markdownPreview'.tr()
                             : 'markdownSource'.tr(),
-                        onPressed: () => showSource.value = !showSource.value,
+                        onPressed: toggleSource,
                         icon: Icon(
                           showSource.value ? Symbols.visibility : Symbols.code,
                         ),
@@ -259,7 +382,7 @@ class TextFileContent extends HookConsumerWidget {
                         visualDensity: VisualDensity.compact,
                         iconSize: 18,
                         tooltip: 'editFileContent'.tr(),
-                        onPressed: () => isEditing.value = true,
+                        onPressed: beginEditing,
                         icon: const Icon(Symbols.edit),
                       ),
                     const Gap(4),

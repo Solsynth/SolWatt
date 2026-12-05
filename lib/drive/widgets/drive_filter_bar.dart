@@ -431,7 +431,7 @@ class DriveFilterBar extends HookWidget {
                           enabled: enabled,
                           decoration: InputDecoration(
                             labelText: 'driveFilterExtension'.tr(),
-                            hintText: 'png, pdf, zip…',
+                            hintText: 'driveFilterExtensionHint'.tr(),
                             isDense: true,
                             prefixIcon: const Icon(Symbols.extension, size: 18),
                             suffixIcon: (filters.extension?.isNotEmpty ?? false)

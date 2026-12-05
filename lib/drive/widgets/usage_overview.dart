@@ -261,10 +261,12 @@ class UsageOverviewWidget extends StatelessWidget {
       ),
     );
     return Semantics(
-      label: [
-        '${'used'.tr()} ${formatFileSize(usedBytes)}',
-        'of ${formatFileSize(availableBytes)}',
-      ].join(' '),
+      label: 'storageUsedOfTotal'.tr(
+        namedArgs: {
+          'used': formatFileSize(usedBytes),
+          'total': formatFileSize(availableBytes),
+        },
+      ),
       value: '${(ratio * 100).toStringAsFixed(1)}%',
       child: animate
           ? TweenAnimationBuilder<double>(

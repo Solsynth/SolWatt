@@ -1418,7 +1418,7 @@ class FolderContentsSheet extends HookConsumerWidget {
               error: (err, _) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text('Error: $err'),
+                  child: Text('${'failedToLoad'.tr()}: $err'),
                 ),
               ),
             ),

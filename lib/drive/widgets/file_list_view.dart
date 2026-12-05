@@ -227,7 +227,7 @@ Menu _buildIndexedColumnMenu({
     return Menu(
       children: [
         MenuAction(
-          title: 'Inspect',
+          title: 'inspect'.tr(),
           image: MenuImage.icon(Symbols.info),
           callback: () => onInspect(file),
         ),
@@ -275,7 +275,7 @@ Menu _buildIndexedColumnMenu({
   return Menu(
     children: [
       MenuAction(
-        title: 'Inspect',
+        title: 'inspect'.tr(),
         image: MenuImage.icon(Symbols.info),
         callback: () => onInspect(file),
       ),
@@ -755,9 +755,12 @@ class FileListView extends HookConsumerWidget {
               children: [
                 const Icon(Symbols.folder, size: 20),
                 const Gap(4),
-                const Text(
-                  'Root',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                Text(
+                  'root'.tr(),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
                 ),
               ],
             ),
@@ -1318,7 +1321,7 @@ class FileListView extends HookConsumerWidget {
           return Menu(
             children: [
               MenuAction(
-                title: 'Inspect',
+                title: 'inspect'.tr(),
                 image: MenuImage.icon(Symbols.info),
                 callback: () => onInspectFile(fileItem.file),
               ),
@@ -1527,7 +1530,7 @@ class FileListView extends HookConsumerWidget {
     return Menu(
       children: [
         MenuAction(
-          title: 'Inspect',
+          title: 'inspect'.tr(),
           image: MenuImage.icon(Symbols.info),
           callback: () => _handleFolderAction(context, ref, folder, 'inspect'),
         ),
@@ -2178,7 +2181,7 @@ class FileListView extends HookConsumerWidget {
             return Menu(
               children: [
                 MenuAction(
-                  title: 'Inspect',
+                  title: 'inspect'.tr(),
                   image: MenuImage.icon(Symbols.info),
                   callback: () => onInspectFile(file),
                 ),
@@ -2633,7 +2636,7 @@ class FileListView extends HookConsumerWidget {
         return Menu(
           children: [
             MenuAction(
-              title: 'Inspect',
+              title: 'inspect'.tr(),
               image: MenuImage.icon(Symbols.info),
               callback: () => onInspectFile(unindexedFileItem.file),
             ),

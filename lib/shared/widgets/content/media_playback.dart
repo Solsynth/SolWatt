@@ -137,9 +137,30 @@ class MediaPlaybackController extends Notifier<MediaPlaybackState> {
     if (state.uri == uri) state = state.copyWith(docked: false);
   }
 
+  /// Whether the shared player is showing the drive file [fileId].
+  bool isPlayingFile(String fileId) {
+    final uri = state.uri;
+    if (uri == null || fileId.isEmpty) return false;
+    final segments = Uri.tryParse(uri)?.pathSegments ?? const <String>[];
+    return segments.length >= 2 &&
+        segments[segments.length - 2] == 'files' &&
+        segments.last == fileId;
+  }
+
+  /// Stops playback owned by [fileId] before its surface is torn down.
+  ///
+  /// Closing the surface normally hands a playing video/audio to the dock via
+  /// [dockWhenReleased]. An explicit tab close is different: the media should
+  /// stop with the document instead of surviving in the dock/PiP.
+  Future<void> stopIfPlayingFile(String fileId) async {
+    if (isPlayingFile(fileId)) await close();
+  }
+
   Future<void> close() async {
-    await player.stop();
+    // Clear the shared state first so the inline surface's dispose handoff
+    // cannot dock media that is being closed.
     state = const MediaPlaybackState();
+    await player.stop();
   }
 }
 

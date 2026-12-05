@@ -820,7 +820,10 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
   /// in the drawer's account header, so the bar needs no title of its own.
   PreferredSizeWidget _buildMailAppBar({required String folder}) => AppBar(
     titleSpacing: SolSpace.sm,
-    title: _buildSearchFilterBar(compact: true),
+    title: Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: _buildSearchFilterBar(compact: true),
+    ),
     actions: [
       if (folder == 'trash')
         IconButton(
