@@ -20,14 +20,16 @@ import 'package:solwatt/theme.dart';
 final shellScaffoldKey = GlobalKey<ScaffoldState>();
 
 /// Leading app-bar button for a page inside the tab's nested stack: Back once
-/// the page sits above the tab's root (mail settings, the profile's settings),
-/// the shell's drawer button at the root, or null where the app bar should
-/// carry neither.
+/// the page sits above the tab's root, or null where the app bar should carry
+/// nothing.
+///
+/// A phone's drawer lives on the bottom bar's leading floating action, so the
+/// root page's app bar keeps its left edge for the title. Wide screens return
+/// null too: the rail already owns the drawer and the app bar needs the room
+/// for its title.
 ///
 /// Must be called from a context *above* the page's own [Scaffold], so the
-/// drawer lookup finds the shell's drawer rather than the page's drawer-less
-/// scaffold. Wide screens return null: the rail already owns the drawer and
-/// the app bar needs the room for its title.
+/// router lookup finds the tab's stack rather than the page's own route.
 Widget? appBarDrawerButton(BuildContext context) {
   if (isWideScreen(context)) return null;
   // Only this stack counts: a parent that could pop (the tabs or the root
@@ -36,13 +38,7 @@ Widget? appBarDrawerButton(BuildContext context) {
   if (context.router.canPop(ignoreParentRoutes: true)) {
     return BackButton(onPressed: () => context.router.maybePop());
   }
-  final scaffold = Scaffold.maybeOf(context);
-  if (scaffold == null || !scaffold.hasDrawer) return null;
-  return IconButton(
-    tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
-    onPressed: scaffold.openDrawer,
-    icon: const Icon(Symbols.menu),
-  );
+  return null;
 }
 
 /// Shared page chrome: an app bar with the optional subtitle/actions, and a
@@ -63,6 +59,7 @@ class PageScaffold extends StatelessWidget {
     this.floatingActionButton,
     this.maxContentWidth = 960,
     this.padding = const EdgeInsets.fromLTRB(24, 16, 24, 24),
+    this.showAppBar = true,
   });
 
   final String title;
@@ -77,6 +74,11 @@ class PageScaffold extends StatelessWidget {
   final double maxContentWidth;
   final EdgeInsetsGeometry padding;
 
+  /// Whether the page draws its app bar. Phones hide it on lens roots whose
+  /// place the bottom bar already names (Profile, Settings), so the content
+  /// starts right under the status bar.
+  final bool showAppBar;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -86,35 +88,43 @@ class PageScaffold extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: scheme.surface,
-      appBar: AppBar(
-        leading: leading,
-        // Without a leading button on wide screens, AppBar uses titleSpacing
-        // as the left gutter; bump it by 8px over the theme default (12px).
-        titleSpacing: isWideScreen(context) && leading == null
-            ? SolSpace.xl
-            : null,
-        // A subtitle needs a second line, which the default toolbar cannot
-        // hold.
-        toolbarHeight: subtitle == null ? null : 68,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            if (subtitle case final String subtitle)
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+      appBar: showAppBar
+          ? AppBar(
+              leading: leading,
+              // Without a leading button on wide screens, AppBar uses
+              // titleSpacing as the left gutter; bump it by 8px over the theme
+              // default (12px).
+              titleSpacing: isWideScreen(context) && leading == null
+                  ? SolSpace.xl
+                  : null,
+              // A subtitle needs a second line, which the default toolbar
+              // cannot hold.
+              toolbarHeight: subtitle == null ? null : 68,
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  if (subtitle case final String subtitle)
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
               ),
-          ],
-        ),
-        actions: [
-          for (final widget in trailing) ...[widget, const SizedBox(width: 4)],
-        ],
-        bottom: bottom,
-      ),
+              actions: [
+                for (final widget in trailing) ...[
+                  widget,
+                  const SizedBox(width: 4),
+                ],
+              ],
+              bottom: bottom,
+            )
+          : null,
       floatingActionButton: floatingActionButton,
       body: Align(
         alignment: Alignment.topCenter,
@@ -209,7 +219,10 @@ class SectionHeader extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
             ?trailing,
           ],

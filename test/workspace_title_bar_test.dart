@@ -479,16 +479,13 @@ void main() {
       greaterThan(0),
     );
 
-    // Phone: the lens switcher leads the strip itself, so the shell has one
-    // top band instead of a strip with a lens header under it.
+    // Phone: lens switching moved to the bottom bar, so nothing holds the
+    // strip up while no document is open.
     await pumpAt(const Size(390, 844));
     final phoneBar = tester.getRect(find.byType(WorkspaceTitleBar));
     expect(phoneBar.top, 0);
-    expect(phoneBar.height, 40);
-    expect(phoneBar.width, 390);
-    final switcher = tester.getRect(find.byType(MobileLensSwitcher));
-    expect(switcher.top, greaterThanOrEqualTo(phoneBar.top));
-    expect(switcher.bottom, lessThanOrEqualTo(phoneBar.bottom));
+    expect(phoneBar.height, 0);
+    expect(find.byType(MobileLensSwitcher), findsNothing);
   });
 
   testWidgets('the title bar keeps its place with documents open', (
@@ -893,10 +890,13 @@ void main() {
       expect(barMaterial.color, scheme.surface);
 
       final barRect = tester.getRect(barFinder);
-      final switcherRect = tester.getRect(find.byType(MobileLensSwitcher));
-      expect(switcherRect.height, lessThan(barRect.height));
-      expect(switcherRect.top, greaterThan(barRect.top));
-      expect(switcherRect.bottom, lessThan(barRect.bottom));
+      // The strip is the documents' band now: no lens switcher inside it.
+      expect(find.byType(MobileLensSwitcher), findsNothing);
+      final tabRect = tester.getRect(
+        find.text('image_68D297C9-D4B1-4E99-9123-ABCDEF123456.png'),
+      );
+      expect(tabRect.top, greaterThan(barRect.top));
+      expect(tabRect.bottom, lessThan(barRect.bottom));
 
       final closeIcon = find.descendant(
         of: barFinder,

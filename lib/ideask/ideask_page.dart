@@ -148,7 +148,9 @@ class IdeaskBrowserPage extends ConsumerWidget {
             for (final page in state.pages) _IdeaskEntry.page(page),
           ];
           return ListView.separated(
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: EdgeInsets.only(
+              bottom: 24 + MediaQuery.paddingOf(context).bottom,
+            ),
             itemCount: entries.length,
             separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (context, index) => _IdeaskRow(entry: entries[index]),
@@ -260,9 +262,8 @@ class _IdeaskRow extends ConsumerWidget {
                 tooltip: 'tasks'.tr(),
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(Symbols.task_alt, size: 18),
-                onPressed: () => context.router.push(
-                  TaskListRoute(folderId: folder.id),
-                ),
+                onPressed: () =>
+                    context.router.push(TaskListRoute(folderId: folder.id)),
               ),
             if (entity != null)
               IconButton(
@@ -546,11 +547,7 @@ class _IdeaskBreadcrumb extends ConsumerWidget {
 void openPage(WidgetRef ref, {required String pageId, required String title}) {
   ref
       .read(workspaceTabsProvider.notifier)
-      .claim(
-        domain: WorkspaceDomain.pages,
-        entityId: pageId,
-        title: title,
-      );
+      .claim(domain: WorkspaceDomain.pages, entityId: pageId, title: title);
 }
 
 /// One create action for the whole tree: a folder, a page, a collection or a

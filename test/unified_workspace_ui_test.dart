@@ -193,13 +193,13 @@ void main() {
       await tester.pumpAndSettle();
 
       // Never use the legacy 4-tab BottomNavigationBar; the lens bar is the
-      // pill NavigationBar with the create action beside it.
+      // floating pill capsule, with the drawer and create actions beside it.
       expect(find.byType(BottomNavigationBar), findsNothing);
-      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
 
-      // Top bar: the lens switcher merged into the title strip; the bottom is
-      // Solian's floating pill navigation bar.
-      expect(find.byType(MobileLensSwitcher), findsOneWidget);
+      // Lens switching lives in the bottom bar now: the top strip carries no
+      // lens switcher, and the bar floats on its own PillSurface.
+      expect(find.byType(MobileLensSwitcher), findsNothing);
       expect(find.byType(MobileBottomNavBar), findsOneWidget);
       expect(find.byType(PillSurface), findsWidgets);
 

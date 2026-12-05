@@ -449,17 +449,52 @@ class _AdaptiveWorkspaceShellState
           backgroundColor: viewport == _ViewportClass.mobile
               ? scheme.surface
               : scheme.surfaceContainerLowest,
-          drawer: viewport == _ViewportClass.tablet
-              ? Drawer(
-                  width: SolWorkspaceGeometry.sidebarWidth,
-                  child: ContextualSidebar(
-                    activeLens: _activeLens,
-                    onSelectLens: _selectLens,
-                    onOpenEntity: _openEntityTab,
-                    onCloseDrawer: () => Navigator.of(context).pop(),
-                  ),
-                )
-              : null,
+          drawer: switch (viewport) {
+            _ViewportClass.desktop => null,
+            _ViewportClass.tablet => Drawer(
+              width: SolWorkspaceGeometry.sidebarWidth,
+              child: ContextualSidebar(
+                activeLens: _activeLens,
+                onSelectLens: _selectLens,
+                onOpenEntity: _openEntityTab,
+                onCloseDrawer: () => Navigator.of(context).pop(),
+              ),
+            ),
+            // A phone reaches the same sidebar through the bottom bar's
+            // leading action. Search rides at the top of the drawer because
+            // the top strip only stays up while a document is open.
+            _ViewportClass.mobile => Drawer(
+              width: SolWorkspaceGeometry.sidebarWidth,
+              child: SafeArea(
+                bottom: false,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Symbols.search_rounded),
+                      title: Text(
+                        'searchPlaceholder'.tr(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        _openOmnibox();
+                      },
+                    ),
+                    const Divider(height: 1),
+                    Expanded(
+                      child: ContextualSidebar(
+                        activeLens: _activeLens,
+                        onSelectLens: _selectLens,
+                        onOpenEntity: _openEntityTab,
+                        onCloseDrawer: () => Navigator.of(context).pop(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          },
           body: switch (viewport) {
             // The rail runs the full height of the body, flush to its top edge
             // and bottom edge: it is the workspace's spine, and the strip
@@ -535,19 +570,15 @@ class _AdaptiveWorkspaceShellState
               children: [
                 Column(
                   children: [
-                    // On a phone the strip is the only band at the top: it owns
-                    // the status-bar inset and leads with the lens switcher, so
-                    // the lens header costs no second band.
+                    // The strip belongs to the documents alone: lens
+                    // switching lives in the bottom bar, so nothing keeps the
+                    // strip up while no document is open.
                     WorkspaceTitleBar(
                       tabs: tabs,
                       onSelect: _selectTab,
                       onClose: _closeTab,
                       onSelectHome: () => _selectLens(_activeLens),
                       onOpenOmnibox: _openOmnibox,
-                      leading: MobileLensSwitcher(
-                        activeLens: _activeLens,
-                        onSelectLens: _selectLens,
-                      ),
                       compact: true,
                     ),
                     Expanded(
@@ -557,9 +588,8 @@ class _AdaptiveWorkspaceShellState
                           // The strip above owns the status-bar inset, so the
                           // canvas is stripped of it: a lens' app bar or
                           // SafeArea must not pay for the inset a second
-                          // time — that was the dead band under the switcher.
-                          // The nav bar's clearance is only reserved while
-                          // the bar is on screen: a nested page owns the
+                          // time. The nav bar's clearance is only reserved
+                          // while the bar is on screen: a nested page owns the
                           // bottom inset, so its content may sit at the edge.
                           final bottomViewReserve = showFooterPill
                               ? mq.viewPadding.bottom +
@@ -591,6 +621,8 @@ class _AdaptiveWorkspaceShellState
                     lenses: navLenses,
                     activeLens: _activeLens,
                     onSelectLens: _selectLens,
+                    onOpenDrawer: () =>
+                        shellScaffoldKey.currentState?.openDrawer(),
                   ),
                 MobilePeekSheet(onOpenFullView: _switchToEntity),
               ],

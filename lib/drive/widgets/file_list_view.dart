@@ -3150,7 +3150,10 @@ class _DriveColumnPane extends HookConsumerWidget {
         }
 
         return ListView.builder(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: EdgeInsets.only(
+            top: 6,
+            bottom: 6 + MediaQuery.paddingOf(context).bottom,
+          ),
           itemCount: items.length,
           itemBuilder: (context, index) {
             final file = items[index];

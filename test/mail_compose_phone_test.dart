@@ -126,24 +126,10 @@ void main() {
   testWidgets('compose on a phone: every action stays on screen, and the '
       'keyboard never covers the header', (tester) async {
     await _pumpPhone(tester);
-    // A phone's shell has no per-lens FAB: the floating pill's "New" opens the
-    // quick-create sheet, whose "Compose email" pushes the composer route. The
-    // pill lives on the mail lens, so switch to it through the header first —
-    // the route belongs to that tab's nested stack.
-    // The header's pill names the active lens; open its switcher sheet and
-    // pick Mail.
-    await tester.tap(find.byKey(const ValueKey('lens-switcher')));
-    await tester.pumpAndSettle();
-    // The switcher lists the lenses below the drawer's own header; drag the
-    // sheet up until the Mail row is on screen.
-    for (var i = 0; i < 6 && find.text('Mail').evaluate().isEmpty; i++) {
-      await tester.drag(find.byType(ListView).last, const Offset(0, -200));
-      await tester.pumpAndSettle();
-    }
-    expect(find.text('Mail'), findsWidgets);
-    await tester.tap(find.text('Mail').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('New'));
+    // A phone's shell has no per-lens FAB: the bottom bar's round create
+    // action opens the quick-create sheet, whose "Compose email" pushes the
+    // composer route.
+    await tester.tap(find.byTooltip('New'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Compose email'));
     await tester.pumpAndSettle();

@@ -1405,6 +1405,9 @@ class ProfilePage extends ConsumerWidget {
     return PageScaffold(
       title: 'profile'.tr(),
       subtitle: 'accountAndWorkspaces'.tr(),
+      // The bottom bar already names the place, so a phone spends no row on
+      // a title; the account card leads the page instead.
+      showAppBar: isWideScreen(context),
       action: IconButton.filledTonal(
         tooltip: 'refresh'.tr(),
         onPressed: () {

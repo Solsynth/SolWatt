@@ -30,7 +30,7 @@ class MailSettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     return Material(
-      color: scheme.surfaceContainerLow,
+      color: scheme.surface,
       borderRadius: BorderRadius.circular(SolRadius.md),
       clipBehavior: Clip.antiAlias,
       // The title row stands in for an app bar: the list keeps out of the
@@ -72,7 +72,8 @@ class MailSettingsPage extends ConsumerWidget {
   }
 }
 
-/// Outlined card chrome shared by every settings section.
+/// Section chrome shared by every mail settings block: a quiet label over one
+/// tonal island, with no outline and no rules between rows.
 class _SettingsCard extends StatelessWidget {
   const _SettingsCard({
     required this.title,
@@ -86,24 +87,44 @@ class _SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card.outlined(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(SolRadius.lg),
-        side: BorderSide(color: scheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(0, 16, 0, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SectionHeader(title: title, trailing: trailing),
-            child,
-          ],
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: SolSpace.sm),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title.toUpperCase(),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    letterSpacing: 1.2,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
         ),
-      ),
+        Material(
+          color: scheme.surfaceContainerLow,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SolRadius.card),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: SolSpace.sm),
+            child: child,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -277,7 +298,6 @@ class _CredentialsSectionState extends ConsumerState<_CredentialsSection> {
           return Column(
             children: [
               for (var i = 0; i < items.length; i++) ...[
-                if (i > 0) const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Symbols.key),
                   title: Text(items[i].label),
@@ -675,14 +695,14 @@ class _MailboxSectionState extends ConsumerState<_MailboxSection> {
 
                 child: _QuotaTile(mailboxId: mailboxId!),
               ),
-              const Divider(height: 24),
+              const SizedBox(height: SolSpace.md),
               _AliasesBlock(
                 mailboxId: mailboxId,
                 mailHost: mailHost,
                 onCreate: () => _createAlias(mailboxId),
                 onRemove: (alias) => _removeAlias(alias, mailboxId),
               ),
-              const Divider(height: 24),
+              const SizedBox(height: SolSpace.md),
               _ForwardingBlock(
                 mailboxId: mailboxId,
                 onCreate: () => _createForwarding(mailboxId),
@@ -827,7 +847,6 @@ class _AliasesBlock extends ConsumerWidget {
               return Column(
                 children: [
                   for (var i = 0; i < items.length; i++) ...[
-                    if (i > 0) const Divider(height: 1),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       dense: true,
@@ -914,7 +933,6 @@ class _ForwardingBlock extends ConsumerWidget {
               return Column(
                 children: [
                   for (var i = 0; i < items.length; i++) ...[
-                    if (i > 0) const Divider(height: 1),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       dense: true,
@@ -1329,7 +1347,6 @@ class _BlockedSendersSectionState
           return Column(
             children: [
               for (var i = 0; i < items.length; i++) ...[
-                if (i > 0) const Divider(height: 1),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   dense: true,

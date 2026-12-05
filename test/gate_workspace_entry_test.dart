@@ -12,6 +12,7 @@ import 'package:solwatt/main.dart';
 import 'package:solwatt/ideask/ideask_providers.dart';
 import 'package:solwatt/network.dart';
 import 'package:solwatt/realtime/realtime.dart';
+import 'package:solwatt/shell/mobile_workspace_chrome.dart';
 import 'package:solwatt/ui/page_scaffold.dart';
 import 'package:solwatt/websocket.dart';
 
@@ -137,7 +138,8 @@ void main() {
 
     expect(await storage.read(key: 'selected_workspace_id'), _workspace.id);
     expect(find.byKey(shellScaffoldKey), findsOneWidget);
-    // A phone shell leads with its lens header rather than the desktop rail.
-    expect(find.byKey(const ValueKey('lens-switcher')), findsOneWidget);
+    // A phone shell leads with its bottom navigation bar rather than the
+    // desktop rail.
+    expect(find.byType(MobileBottomNavBar), findsOneWidget);
   });
 }

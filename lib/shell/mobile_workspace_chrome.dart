@@ -249,7 +249,8 @@ class _WorkspaceSwitcherSheet extends ConsumerWidget {
 
 /// Mobile (< 600px) bottom navigation: the lenses the navigation carries as
 /// icon-only destinations inside a floating [PillSurface] capsule — Solian's
-/// pill bar — with the create action as an icon button on the same row.
+/// pill bar — flanked by two round floating actions: the drawer on the left,
+/// the create action on the right.
 class MobileBottomNavBar extends ConsumerWidget {
   /// Vertical space from the bottom safe area to the top edge of the bar
   /// (`SolSpace.md` bottom margin + `56px` bar height).
@@ -264,64 +265,66 @@ class MobileBottomNavBar extends ConsumerWidget {
 
   final ValueChanged<WorkspaceLens> onSelectLens;
 
+  /// Opens the shell's drawer. The leading round action carries it so the
+  /// top band never has to.
+  final VoidCallback onOpenDrawer;
+
   const MobileBottomNavBar({
     super.key,
     required this.lenses,
     required this.activeLens,
     required this.onSelectLens,
+    required this.onOpenDrawer,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
     final bottomSafe = MediaQuery.viewPaddingOf(context).bottom;
 
     return Positioned(
       left: SolSpace.lg,
       right: SolSpace.lg,
       bottom: bottomSafe + SolSpace.md,
-      child: PillSurface(
-        t: 1.0,
-        radius: SolRadius.pillRadius,
-        contentPadding: const EdgeInsets.symmetric(horizontal: SolSpace.xs),
-        child: SizedBox(
-          height: 56,
-          child: Row(
-            children: [
-              Expanded(
-                child: NavigationBar(
-                  height: 56,
-                  // The capsule is the surface: the bar itself floats on it
-                  // transparently, with the selected lens ringed as usual.
-                  backgroundColor: Colors.transparent,
-                  indicatorColor: scheme.secondaryContainer,
-                  labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
-                  selectedIndex: lenses
-                      .indexOf(activeLens)
-                      .clamp(0, lenses.length - 1),
-                  onDestinationSelected: (index) => onSelectLens(lenses[index]),
-                  destinations: [
+      child: Row(
+        children: [
+          _CircleBarAction(
+            tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
+            icon: Symbols.menu_rounded,
+            onPressed: onOpenDrawer,
+          ),
+          const SizedBox(width: SolSpace.sm),
+          Expanded(
+            child: PillSurface(
+              t: 1.0,
+              radius: SolRadius.pillRadius,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: SolSpace.xs,
+              ),
+              child: SizedBox(
+                height: 56,
+                child: Row(
+                  children: [
                     for (final lens in lenses)
-                      NavigationDestination(
-                        tooltip: '',
-                        icon: Icon(lens.icon),
-                        selectedIcon: Icon(lens.icon, fill: 1),
-                        label: lens.label,
+                      Expanded(
+                        child: _NavPillDestination(
+                          lens: lens,
+                          selected: lens == activeLens,
+                          onTap: () => onSelectLens(lens),
+                        ),
                       ),
                   ],
                 ),
               ),
-              const SizedBox(width: SolSpace.xs),
-              IconButton.filledTonal(
-                tooltip: 'new'.tr(),
-                onPressed: () => _showQuickCreateSheet(context, ref),
-                icon: const Icon(Symbols.add_rounded, size: 22),
-                style: IconButton.styleFrom(minimumSize: const Size(44, 44)),
-              ),
-              const SizedBox(width: SolSpace.xs),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(width: SolSpace.sm),
+          _CircleBarAction(
+            tooltip: 'new'.tr(),
+            icon: Symbols.add_rounded,
+            primary: true,
+            onPressed: () => _showQuickCreateSheet(context, ref),
+          ),
+        ],
       ),
     );
   }
@@ -372,6 +375,109 @@ class MobileBottomNavBar extends ConsumerWidget {
               },
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One lens inside the navigation capsule. The selected lens paints a
+/// full-height stadium that fills almost the whole slot, so the selection
+/// reads as a pill of its own rather than a small dot behind the icon.
+class _NavPillDestination extends StatelessWidget {
+  final WorkspaceLens lens;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _NavPillDestination({
+    required this.lens,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: lens.label,
+      child: Tooltip(
+        message: lens.label,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              color: selected ? scheme.secondaryContainer : Colors.transparent,
+              borderRadius: SolRadius.pillRadius,
+            ),
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: SolRadius.pillRadius,
+                onTap: onTap,
+                child: Center(
+                  child: Icon(
+                    lens.icon,
+                    size: 22,
+                    fill: selected ? 1 : 0,
+                    color: selected
+                        ? scheme.onSecondaryContainer
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A round floating action beside the navigation pill: the drawer on the
+/// left, the create action on the right. It is a full circle at the pill's
+/// own height, so the three pieces read as one floating row.
+class _CircleBarAction extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  /// The create action is the row's primary; the drawer stays tonal.
+  final bool primary;
+
+  const _CircleBarAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.primary = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox.square(
+        dimension: 56,
+        child: Material(
+          color: primary ? scheme.primary : scheme.surfaceContainer,
+          elevation: 2,
+          shadowColor: scheme.shadow.withValues(alpha: 0.18),
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: Icon(
+              icon,
+              size: 24,
+              color: primary ? scheme.onPrimary : scheme.onSurfaceVariant,
+            ),
+          ),
         ),
       ),
     );

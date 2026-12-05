@@ -54,8 +54,13 @@ class AppSettingsHomePage extends ConsumerWidget {
     return PageScaffold(
       title: 'settings'.tr(),
       subtitle: 'settingsSubtitle'.tr(),
+      // The bottom bar already names the place, so a phone spends no row on
+      // a title; the settings list starts at the top.
+      showAppBar: isWideScreen(context),
       child: ListView(
-        padding: EdgeInsets.zero,
+        // The phone's floating navigation overlays the page, so the list
+        // reserves its clearance to keep the last rows reachable.
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         children: [
           _SettingsSection(
             title: 'settingsLanguageSection'.tr(),
@@ -95,7 +100,7 @@ class AppSettingsHomePage extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: SolSpace.xl),
           _SettingsSection(
             title: 'settingsAppearanceSection'.tr(),
             children: [
@@ -128,7 +133,6 @@ class AppSettingsHomePage extends ConsumerWidget {
                   ),
                 ),
               ),
-              const Divider(height: 1),
               ListTile(
                 contentPadding: _kSettingsTilePadding,
                 leading: const Icon(Symbols.palette),
@@ -157,7 +161,7 @@ class AppSettingsHomePage extends ConsumerWidget {
             ],
           ),
           if (AppIconService.instance.isSupported) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: SolSpace.xl),
             _SettingsSection(
               title: 'settingsAppIconSection'.tr(),
               children: [
@@ -178,9 +182,9 @@ class AppSettingsHomePage extends ConsumerWidget {
               ],
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: SolSpace.xl),
           const _UpdatesSection(),
-          const SizedBox(height: 16),
+          const SizedBox(height: SolSpace.xl),
           _SettingsSection(
             title: 'about'.tr(),
             children: [
@@ -200,7 +204,10 @@ class AppSettingsHomePage extends ConsumerWidget {
   }
 }
 
-/// Outlined section card on the settings page.
+/// A quiet section label over one tonal island.
+///
+/// Island UI separates regions by tone: the card is a slightly deeper sheet of
+/// the same paper, with no outline and no rules between rows.
 class _SettingsSection extends StatelessWidget {
   const _SettingsSection({required this.title, required this.children});
 
@@ -209,18 +216,30 @@ class _SettingsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Card.outlined(
-          margin: EdgeInsets.zero,
+        Padding(
+          padding: const EdgeInsets.only(bottom: SolSpace.sm),
+          child: Text(
+            title.toUpperCase(),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              letterSpacing: 1.2,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        Material(
+          color: scheme.surfaceContainerLow,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          shadowColor: Colors.transparent,
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: scheme.outlineVariant),
+            borderRadius: BorderRadius.circular(SolRadius.card),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -313,7 +332,6 @@ class _UpdatesSection extends HookConsumerWidget {
             ).checkForUpdates(context);
           },
         ),
-        const Divider(height: 1),
         ListTile(
           contentPadding: _kSettingsTilePadding,
           leading: const Icon(Symbols.tune),
@@ -341,7 +359,6 @@ class _UpdatesSection extends HookConsumerWidget {
             ),
           ),
         ),
-        const Divider(height: 1),
         ListTile(
           contentPadding: _kSettingsTilePadding,
           leading: const Icon(Symbols.cloud_download),
@@ -360,7 +377,6 @@ class _UpdatesSection extends HookConsumerWidget {
               : () =>
                     updateService.showUpdateSheet(context, latestRelease.data!),
         ),
-        const Divider(height: 1),
         ListTile(
           contentPadding: _kSettingsTilePadding,
           leading: const Icon(Symbols.cleaning_services),

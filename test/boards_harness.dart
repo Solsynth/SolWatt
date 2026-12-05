@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
@@ -19,6 +20,7 @@ import 'package:solwatt/ideask/ideask_providers.dart';
 import 'package:solwatt/main.dart';
 import 'package:solwatt/network.dart';
 import 'package:solwatt/realtime/realtime.dart';
+import 'package:solwatt/shell/mobile_workspace_chrome.dart';
 import 'package:solwatt/websocket.dart';
 import 'package:solwatt/mail/mail_address_suggestion.dart';
 import 'package:solwatt/workspace/workspace_state.dart';
@@ -177,11 +179,13 @@ Future<void> openBoardsTab(WidgetTester tester) async {
     await tester.pumpAndSettle();
     return;
   }
-  // Phone: the header's lens label opens the switcher sheet, where every lens
-  // is a row.
-  await tester.tap(find.byKey(const ValueKey('lens-switcher')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Ideask').last);
+  // Phone: the bottom bar carries the lens destinations.
+  await tester.tap(
+    find.descendant(
+      of: find.byType(MobileBottomNavBar),
+      matching: find.byIcon(Symbols.check_box_rounded),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 

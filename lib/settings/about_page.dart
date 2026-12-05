@@ -7,6 +7,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:solwatt/theme.dart';
 import 'package:solwatt/ui/page_scaffold.dart';
 
 /// About page: app identity, legal links, and developer credits. Mirrors
@@ -32,16 +33,18 @@ class AboutPage extends ConsumerWidget {
             );
           }
           if (snapshot.hasError || snapshot.data == null) {
-            return Center(
-              child: Text('aboutLoadFailed'.tr()),
-            );
+            return Center(child: Text('aboutLoadFailed'.tr()));
           }
           final info = snapshot.data!;
           return ListView(
-            padding: EdgeInsets.zero,
+            // Keep the last rows clear of the floating navigation and the
+            // home indicator; an explicit padding opts out of MediaQuery's.
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
               _AboutHeader(info: info),
-              const SizedBox(height: 16),
+              const SizedBox(height: SolSpace.xl),
               _AboutSection(
                 title: 'aboutAppSection'.tr(),
                 children: [
@@ -50,19 +53,16 @@ class AboutPage extends ConsumerWidget {
                     label: 'aboutAppName'.tr(),
                     value: info.appName,
                   ),
-                  const Divider(height: 1),
                   _AboutInfoRow(
                     icon: Symbols.tag,
                     label: 'aboutVersion'.tr(),
                     value: info.version,
                   ),
-                  const Divider(height: 1),
                   _AboutInfoRow(
                     icon: Symbols.build,
                     label: 'aboutBuildNumber'.tr(),
                     value: info.buildNumber,
                   ),
-                  const Divider(height: 1),
                   _AboutInfoRow(
                     icon: Symbols.inventory_2,
                     label: 'aboutPackageName'.tr(),
@@ -71,26 +71,22 @@ class AboutPage extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: SolSpace.xl),
               _AboutSection(
                 title: 'aboutLinksSection'.tr(),
                 children: [
                   _AboutLinkTile(
                     icon: Symbols.privacy_tip,
                     title: 'aboutPrivacyPolicy'.tr(),
-                    onTap: () => _launch(
-                      'https://solsynth.dev/terms/privacy-policy',
-                    ),
+                    onTap: () =>
+                        _launch('https://solsynth.dev/terms/privacy-policy'),
                   ),
-                  const Divider(height: 1),
                   _AboutLinkTile(
                     icon: Symbols.description,
                     title: 'aboutTermsOfService'.tr(),
-                    onTap: () => _launch(
-                      'https://solsynth.dev/terms/user-agreement',
-                    ),
+                    onTap: () =>
+                        _launch('https://solsynth.dev/terms/user-agreement'),
                   ),
-                  const Divider(height: 1),
                   _AboutLinkTile(
                     icon: Symbols.code,
                     title: 'aboutLicenses'.tr(),
@@ -102,7 +98,7 @@ class AboutPage extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: SolSpace.xl),
               _AboutSection(
                 title: 'aboutDeveloperSection'.tr(),
                 children: [
@@ -112,7 +108,6 @@ class AboutPage extends ConsumerWidget {
                     subtitle: 'lily@solsynth.dev',
                     onTap: () => _launch('mailto:lily@solsynth.dev'),
                   ),
-                  const Divider(height: 1),
                   _AboutLinkTile(
                     icon: Symbols.copyright,
                     title: 'aboutLicense'.tr(),
@@ -123,7 +118,7 @@ class AboutPage extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: SolSpace.xl),
               Text(
                 'aboutCopyright'.tr(
                   namedArgs: {'year': '${DateTime.now().year}'},
@@ -146,7 +141,8 @@ class AboutPage extends ConsumerWidget {
   }
 }
 
-/// App identity header: icon, name, and version line.
+/// App identity hero: the mark, the name, and the build line, set straight on
+/// the page — no frame around the identity itself.
 class _AboutHeader extends StatelessWidget {
   const _AboutHeader({required this.info});
 
@@ -156,37 +152,32 @@ class _AboutHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(top: SolSpace.sm),
       child: Row(
         children: [
           Container(
-            width: 56,
-            height: 56,
+            width: 64,
+            height: 64,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
+              color: scheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(SolRadius.md),
             ),
             child: Image.asset('assets/icons/icon.png'),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: SolSpace.lg),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   info.appName,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: SolSpace.xxs),
                 Text(
                   'aboutVersionInfo'.tr(
                     namedArgs: {
@@ -207,7 +198,8 @@ class _AboutHeader extends StatelessWidget {
   }
 }
 
-/// Outlined section card on the about page.
+/// A quiet section label over one tonal island: regions separate by tone,
+/// never by an outline or a rule between rows.
 class _AboutSection extends StatelessWidget {
   const _AboutSection({required this.title, required this.children});
 
@@ -218,30 +210,35 @@ class _AboutSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Card.outlined(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: scheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-            child: Text(
-              title,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: scheme.primary,
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: SolSpace.sm),
+          child: Text(
+            title.toUpperCase(),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              letterSpacing: 1.2,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          Divider(height: 1, color: scheme.outlineVariant),
-          ...children,
-        ],
-      ),
+        ),
+        Material(
+          color: scheme.surfaceContainerLow,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SolRadius.card),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -290,9 +287,9 @@ class _AboutInfoRow extends StatelessWidget {
               icon: const Icon(Symbols.content_copy, size: 16),
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: value));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('copied'.tr())),
-                );
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text('copied'.tr())));
               },
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),

@@ -488,13 +488,6 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
     folder: folder,
   );
 
-  void _selectMailbox(String id) {
-    if (ref.read(selectedMailboxIdProvider) == id) return;
-    ref.read(selectedMailboxIdProvider.notifier).select(id);
-    _resetList();
-    ref.invalidate(threadsProvider);
-  }
-
   void _onSearchChanged(String value) {
     _searchDebounce?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 500), () {
@@ -502,27 +495,6 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
       _resetList();
       ref.invalidate(threadsProvider);
     });
-  }
-
-  /// Opens the inbox picker from the app bar title, so a phone can switch
-  /// inboxes without giving up a bottom-bar slot.
-  Future<void> _openMailboxPickerSheet(
-    List<MailMailbox> mailboxes, {
-    required String? mailHost,
-    required String? mailboxId,
-  }) async {
-    final result = await showMailboxPickerSheet(
-      context,
-      mailboxes: mailboxes,
-      mailHost: mailHost,
-      selectedId: mailboxId,
-    );
-    if (result == null || !mounted) return;
-    if (result.createNew) {
-      await _createMailbox(context);
-    } else if (result.mailboxId != null) {
-      _selectMailbox(result.mailboxId!);
-    }
   }
 
   @override
@@ -549,81 +521,6 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
       mailHost.value,
       mailboxId: mailboxId,
       folder: folder,
-      mailboxSelector: _buildMailboxSelector(
-        mailboxes,
-        mailHost: mailHost.value,
-        mailboxId: mailboxId,
-      ),
-    );
-  }
-
-  Widget _buildMailboxSelector(
-    AsyncValue<List<MailMailbox>> mailboxes, {
-    required String? mailHost,
-    required String? mailboxId,
-  }) {
-    return mailboxes.when(
-      loading: () => const SizedBox(
-        height: 40,
-        child: Center(
-          child: SizedBox.square(
-            dimension: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ),
-      ),
-      error: (error, _) => _MailboxError(
-        message: error.toString(),
-        onRetry: () => ref.invalidate(mailboxesProvider),
-      ),
-      data: (items) {
-        // A phone shows the inbox as the app bar title and switches through
-        // the picker sheet, because the bottom bar carries the folders.
-        if (!isWideScreen(context)) {
-          final current = items.isEmpty
-              ? null
-              : items.where((m) => m.id == mailboxId).firstOrNull ??
-                    items.firstWhere(
-                      (m) => m.isDefault,
-                      orElse: () => items.first,
-                    );
-          return InkWell(
-            borderRadius: BorderRadius.circular(SolRadius.md),
-            onTap: () => _openMailboxPickerSheet(
-              items,
-              mailHost: mailHost,
-              mailboxId: mailboxId,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      current?.displayName ?? 'noMailboxes'.tr(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(Symbols.expand_more, size: 20),
-                ],
-              ),
-            ),
-          );
-        }
-        return _MailboxSelector(
-          mailboxes: items,
-          mailHost: mailHost,
-          selectedId: mailboxId,
-          onSelected: (id) {
-            if (id != null) _selectMailbox(id);
-          },
-          onCreate: () => _createMailbox(context),
-        );
-      },
     );
   }
 
@@ -771,9 +668,9 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
     String? mailHost, {
     String? mailboxId,
     required String folder,
-    required Widget mailboxSelector,
   }) {
     final wide = isWideScreen(context);
+    final activeFilters = _activeMailFilters;
     final compose = _selecting
         ? null
         : FloatingActionButton(
@@ -787,7 +684,7 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
         if (wide)
           _MailListHeader(
             searchBar: _buildSearchFilterBar(compact: true),
-            activeFilters: _activeMailFilters,
+            activeFilters: activeFilters,
             onClearAllFilters: () =>
                 _applyDiscoveryFilter(const _EmailDiscoveryFilter()),
             isScrolled: _isScrolled,
@@ -797,28 +694,20 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
                 _markAllRead(context, wholeMailbox: wholeMailbox),
             onSelectThreads: _selecting ? null : _enterSelectionMode,
           )
-        else ...[
-          // A phone hangs the same bar off the app bar: search and filtering
-          // stay one control there too, instead of two app-bar buttons.
+        else if (activeFilters.isNotEmpty)
+          // A phone folds the search into the app bar, so the active filter
+          // chips ride just under it instead of under a second search row.
           Material(
             color: Theme.of(context).colorScheme.surface,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.outlineVariant.withValues(alpha: 0.55),
-                  ),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: _buildSearchFilterBar(),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: _MailFilterChips(
+                activeFilters: activeFilters,
+                onClearAll: () =>
+                    _applyDiscoveryFilter(const _EmailDiscoveryFilter()),
               ),
             ),
           ),
-        ],
         if (_searching) const _SearchScopeBanner(),
         Expanded(
           // Crossfade between lists when the rail (or bottom bar) switches
@@ -898,7 +787,7 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
     if (!wide) {
       return Scaffold(
         backgroundColor: Theme.of(context).colorScheme.surface,
-        appBar: _buildMailAppBar(mailboxSelector, folder: folder),
+        appBar: _buildMailAppBar(folder: folder),
         body: list,
         floatingActionButton: compose,
       );
@@ -926,16 +815,12 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
         items.every((thread) => _selection.containsKey(thread.id));
   }
 
-  /// Phone chrome: the drawer, the active inbox and the header actions live in
-  /// an app bar instead of the wide header row. Search and filtering sit in the
-  /// bar below it, so the actions stay down to what a phone can carry.
-  PreferredSizeWidget _buildMailAppBar(
-    Widget mailboxSelector, {
-    required String folder,
-  }) => AppBar(
-    leading: appBarDrawerButton(context),
-    titleSpacing: 0,
-    title: mailboxSelector,
+  /// Phone chrome: one row, like the Drive browser's — the search-and-filter
+  /// pill is the title, with the list's actions beside it. The mailbox lives
+  /// in the drawer's account header, so the bar needs no title of its own.
+  PreferredSizeWidget _buildMailAppBar({required String folder}) => AppBar(
+    titleSpacing: SolSpace.sm,
+    title: _buildSearchFilterBar(compact: true),
     actions: [
       if (folder == 'trash')
         IconButton(
@@ -1208,9 +1093,6 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
       context.router.push(route);
     }
   }
-
-  Future<void> _createMailbox(BuildContext context) =>
-      createMailboxAction(context, ref);
 
   void _openSettings(BuildContext context) {
     final route = MailSettingsRoute();
@@ -2129,41 +2011,6 @@ String mailFolderLabel(String folder) => switch (folder) {
   _ => 'folderInbox'.tr(),
 };
 
-class _MailboxError extends StatelessWidget {
-  const _MailboxError({required this.message, this.onRetry});
-
-  final String message;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(
-          Symbols.error,
-          color: Theme.of(context).colorScheme.error,
-          size: 20,
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            message,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ),
-        if (onRetry != null)
-          IconButton(
-            tooltip: 'retry'.tr(),
-            onPressed: onRetry,
-            icon: const Icon(Symbols.refresh, size: 20),
-          ),
-      ],
-    );
-  }
-}
-
 /// The compose envelope's error row: the selected mailbox cannot send.
 ///
 /// Sits flush in the envelope frame rather than floating in it, so the warning
@@ -2193,78 +2040,6 @@ class _MailboxInvalidBanner extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _MailboxSelector extends StatelessWidget {
-  const _MailboxSelector({
-    required this.mailboxes,
-    required this.mailHost,
-    required this.selectedId,
-    required this.onSelected,
-    required this.onCreate,
-  });
-
-  final List<MailMailbox> mailboxes;
-  final String? mailHost;
-  final String? selectedId;
-  final ValueChanged<String?> onSelected;
-  final VoidCallback onCreate;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-
-    if (mailboxes.isEmpty) {
-      return Row(
-        children: [
-          Icon(Symbols.mail, color: scheme.onSurfaceVariant, size: 20),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'noMailboxes'.tr(),
-              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ),
-          FilledButton.tonalIcon(
-            onPressed: onCreate,
-            icon: const Icon(Symbols.add, size: 18),
-            label: Text('newMailbox'.tr()),
-          ),
-        ],
-      );
-    }
-
-    final selected =
-        mailboxes.where((m) => m.id == selectedId).firstOrNull ??
-        mailboxes.firstWhere((m) => m.isDefault, orElse: () => mailboxes.first);
-
-    return DropdownButtonFormField<String>(
-      initialValue: selected.id,
-      isExpanded: true,
-      decoration: InputDecoration(
-        isDense: true,
-        labelText: 'mailbox'.tr(),
-        prefixIcon: const Icon(Symbols.mail),
-        suffixIcon: IconButton(
-          tooltip: 'newMailbox'.tr(),
-          onPressed: onCreate,
-          icon: const Icon(Symbols.add),
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(SolRadius.md),
-        ),
-      ),
-      items: [
-        for (final mailbox in mailboxes)
-          DropdownMenuItem(
-            value: mailbox.id,
-            child: Text(mailbox.fullAddress(mailHost)),
-          ),
-      ],
-      onChanged: onSelected,
     );
   }
 }

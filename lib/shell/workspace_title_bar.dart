@@ -17,9 +17,9 @@ import 'package:solwatt/ui/cloud_files.dart';
 /// whole width on documents.
 ///
 /// With nothing open the strip is not chrome at all: it collapses to nothing
-/// so the canvas starts where the rail's top does. A [leading] widget — the
-/// phone's lens switcher — keeps the bar up even with no documents, so narrow
-/// screens stack one band instead of two.
+/// so the canvas starts where the rail's top does. Phones never show it empty
+/// either: lens switching lives in the bottom bar, so the strip belongs to
+/// open documents alone.
 class WorkspaceTitleBar extends ConsumerWidget {
   final WorkspaceTabState tabs;
   final ValueChanged<WorkspaceTab> onSelect;
@@ -27,8 +27,9 @@ class WorkspaceTitleBar extends ConsumerWidget {
   final VoidCallback? onSelectHome;
   final VoidCallback onOpenOmnibox;
 
-  /// Sits before the home chip: on a phone it is the lens switcher, merged
-  /// into the strip so the lens header no longer costs a band of its own.
+  /// Sits before the home chip: reserved for a caller that needs a leading
+  /// control in the strip. Phones no longer pass one — lens switching lives
+  /// in the bottom bar — so the strip stays empty until a document opens.
   final Widget? leading;
 
   /// Phones get a shorter bar.
