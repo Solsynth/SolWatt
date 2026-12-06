@@ -44,7 +44,9 @@ class AppSettingsHomePage extends ConsumerWidget {
     // Show each language in its own name so the choice reads identically in
     // both locales.
     return switch ('${locale.languageCode}-${locale.countryCode}') {
-      'en-US' => 'English — United States',
+      // Short enough to sit inside the row's pill at a phone width, the way
+      // Solian names it; the dropdown is a control, not a paragraph.
+      'en-US' => 'English (US)',
       'zh-CN' => '简体中文',
       _ => locale.toString(),
     };
@@ -82,7 +84,7 @@ class AppSettingsHomePage extends ConsumerWidget {
                     for (final locale in context.supportedLocales)
                       DropdownMenuItem<Locale?>(
                         value: locale,
-                        child: Text(
+                        child: _DropdownOptionLabel(
                           AppSettingsHomePage.languageDisplayName(
                             context,
                             locale,
@@ -91,7 +93,9 @@ class AppSettingsHomePage extends ConsumerWidget {
                       ),
                     DropdownMenuItem<Locale?>(
                       value: null,
-                      child: Text('settingsLanguageSystem'.tr()),
+                      child: _DropdownOptionLabel(
+                        'settingsLanguageSystem'.tr(),
+                      ),
                     ),
                   ],
                   onChanged: (value) {
@@ -118,15 +122,19 @@ class AppSettingsHomePage extends ConsumerWidget {
                   items: [
                     DropdownMenuItem(
                       value: ThemeMode.system,
-                      child: Text('settingsThemeModeSystem'.tr()),
+                      child: _DropdownOptionLabel(
+                        'settingsThemeModeSystem'.tr(),
+                      ),
                     ),
                     DropdownMenuItem(
                       value: ThemeMode.light,
-                      child: Text('settingsThemeModeLight'.tr()),
+                      child: _DropdownOptionLabel(
+                        'settingsThemeModeLight'.tr(),
+                      ),
                     ),
                     DropdownMenuItem(
                       value: ThemeMode.dark,
-                      child: Text('settingsThemeModeDark'.tr()),
+                      child: _DropdownOptionLabel('settingsThemeModeDark'.tr()),
                     ),
                   ],
                   onChanged: (value) {
@@ -245,6 +253,10 @@ class AppSettingsHomePage extends ConsumerWidget {
 
 /// Tonal pill wrapper around [DropdownButton] so inline pickers sit cleanly
 /// inside Island rows without raw Material underlines.
+///
+/// The pill is a control, not a label: it keeps a bounded width so a long
+/// choice cannot squeeze the row's title into a letter-per-line column, and
+/// its own label ellipsizes instead.
 class _SettingsDropdown<T> extends StatelessWidget {
   const _SettingsDropdown({
     required this.value,
@@ -256,39 +268,54 @@ class _SettingsDropdown<T> extends StatelessWidget {
   final List<DropdownMenuItem<T>> items;
   final ValueChanged<T?> onChanged;
 
+  /// Widest a pill may get. Solian's settings pills are 140–160px; 140 keeps
+  /// room for labels like "Follow system" while still leaving the row's title
+  /// two comfortable lines at a phone width.
+  static const double _maxWidth = 140;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(SolRadius.sm),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: SolSpace.md,
-          vertical: SolSpace.xs,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _maxWidth),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(SolRadius.sm),
         ),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<T>(
-            value: value,
-            items: items,
-            onChanged: onChanged,
-            isDense: true,
-            borderRadius: BorderRadius.circular(SolRadius.sm),
-            dropdownColor: scheme.surfaceContainerHigh,
-            style: text.bodyMedium?.copyWith(
-              color: scheme.onSurface,
-              fontWeight: FontWeight.w600,
-            ),
-            icon: Padding(
-              padding: const EdgeInsets.only(left: SolSpace.xs),
-              child: Icon(
-                Symbols.expand_more,
-                size: 18,
-                color: scheme.onSurfaceVariant,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: SolSpace.md,
+            vertical: SolSpace.xs,
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<T>(
+              value: value,
+              items: items,
+              onChanged: onChanged,
+              isDense: true,
+              // The pill has a bounded width, so let the selected label take
+              // what is left after the chevron instead of asking for its full
+              // intrinsic width and pushing the chevron out of the pill.
+              isExpanded: true,
+              // The menu may be wider than the pill so the full choice stays
+              // readable even when the button has to ellipsize.
+              menuWidth: 200,
+              borderRadius: BorderRadius.circular(SolRadius.sm),
+              dropdownColor: scheme.surfaceContainerHigh,
+              style: text.bodyMedium?.copyWith(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+              icon: Padding(
+                padding: const EdgeInsets.only(left: SolSpace.xs),
+                child: Icon(
+                  Symbols.expand_more,
+                  size: 18,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),
@@ -296,6 +323,18 @@ class _SettingsDropdown<T> extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One choice inside a [_SettingsDropdown]: a single line that ellipsizes
+/// rather than wrapping the pill taller than the row.
+class _DropdownOptionLabel extends StatelessWidget {
+  const _DropdownOptionLabel(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
 }
 
 /// Update checks against the Solsynth Express distribution service: the launch
@@ -394,7 +433,10 @@ class _UpdatesSection extends HookConsumerWidget {
             value: updateChannel,
             items: [
               for (final name in channelNames)
-                DropdownMenuItem(value: name, child: Text(channelLabel(name))),
+                DropdownMenuItem(
+                  value: name,
+                  child: _DropdownOptionLabel(channelLabel(name)),
+                ),
             ],
             onChanged: (value) {
               if (value != null) {

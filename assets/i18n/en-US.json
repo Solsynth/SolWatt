@@ -712,7 +712,7 @@
   "forward": "Forward",
   "replyAll": "Reply all",
   "movedToFolder": "Moved to {folder}",
-  "searchEmailsHint": "Search mail...",
+  "searchEmailsHint": "Search mail",
   "addAttachment": "Add attachment",
   "removeAttachment": "Remove attachment",
   "removeRecipient": "Remove recipient",

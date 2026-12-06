@@ -425,6 +425,11 @@ class _AdaptiveWorkspaceShellState
         TabsRouterScope.of(context)?.controller.activeRouterCanPop() ?? false;
     final showsLensDocument = tabs.activeTab?.lens == _activeLens;
     final showFooterPill = !nestedPage && !showsLensDocument;
+    // Solian's rule for narrow layouts: navigation belongs to a tab's root.
+    // A nested page leads with Back and owns the screen, so the drawer's edge
+    // swipe and its entry points are disabled there. A document that claimed
+    // a tab is a full screen of the same kind.
+    final drawerEnabled = !nestedPage && !showsLensDocument;
     // The phone's bottom bar carries the same lenses the rail does: Ideask's
     // rework hides the Todo lens there too.
     final ideaskVisible = ref.watch(ideaskEntryVisibleProvider);
@@ -449,51 +454,62 @@ class _AdaptiveWorkspaceShellState
           backgroundColor: viewport == _ViewportClass.mobile
               ? scheme.surface
               : scheme.surfaceContainerLowest,
+          // The drawer is a root-page surface: a nested page leads with Back,
+          // and a document owns the whole canvas, so neither may slide
+          // navigation over itself.
+          drawerEnableOpenDragGesture: drawerEnabled,
           drawer: switch (viewport) {
             _ViewportClass.desktop => null,
-            _ViewportClass.tablet => Drawer(
-              width: SolWorkspaceGeometry.sidebarWidth,
-              child: ContextualSidebar(
-                activeLens: _activeLens,
-                onSelectLens: _selectLens,
-                onOpenEntity: _openEntityTab,
-                onCloseDrawer: () => Navigator.of(context).pop(),
-              ),
-            ),
-            // A phone reaches the same sidebar through the bottom bar's
-            // leading action. Search rides at the top of the drawer because
-            // the top strip only stays up while a document is open.
-            _ViewportClass.mobile => Drawer(
-              width: SolWorkspaceGeometry.sidebarWidth,
-              child: SafeArea(
-                bottom: false,
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Symbols.search_rounded),
-                      title: Text(
-                        'searchPlaceholder'.tr(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        _openOmnibox();
-                      },
-                    ),
-                    const Divider(height: 1),
-                    Expanded(
+            _ViewportClass.tablet =>
+              drawerEnabled
+                  ? Drawer(
+                      width: SolWorkspaceGeometry.sidebarWidth,
                       child: ContextualSidebar(
                         activeLens: _activeLens,
                         onSelectLens: _selectLens,
                         onOpenEntity: _openEntityTab,
                         onCloseDrawer: () => Navigator.of(context).pop(),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+                    )
+                  : null,
+            // A phone reaches the same sidebar through the bottom bar's
+            // leading action. Search rides at the top of the drawer because
+            // the top strip only stays up while a document is open.
+            _ViewportClass.mobile =>
+              drawerEnabled
+                  ? Drawer(
+                      width: SolWorkspaceGeometry.sidebarWidth,
+                      child: SafeArea(
+                        bottom: false,
+                        child: Column(
+                          children: [
+                            ListTile(
+                              leading: const Icon(Symbols.search_rounded),
+                              title: Text(
+                                'searchPlaceholder'.tr(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onTap: () {
+                                Navigator.of(context).pop();
+                                _openOmnibox();
+                              },
+                            ),
+                            const Divider(height: 1),
+                            Expanded(
+                              child: ContextualSidebar(
+                                activeLens: _activeLens,
+                                onSelectLens: _selectLens,
+                                onOpenEntity: _openEntityTab,
+                                onCloseDrawer: () =>
+                                    Navigator.of(context).pop(),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : null,
           },
           body: switch (viewport) {
             // The rail runs the full height of the body, flush to its top edge
@@ -505,9 +521,10 @@ class _AdaptiveWorkspaceShellState
                   activeLens: _activeLens,
                   sidebarCollapsed: sidebarCollapsed,
                   // A lens with no sidebar has nothing for this button to
-                  // toggle.
+                  // toggle, and a nested page or document has no drawer to
+                  // open on a tablet.
                   showSidebarToggle: viewport == _ViewportClass.tablet
-                      ? true
+                      ? drawerEnabled
                       : _lensOwnsSidebar(_activeLens),
                   onSelectLens: _selectLens,
                   onToggleSidebar: viewport == _ViewportClass.tablet
@@ -552,7 +569,17 @@ class _AdaptiveWorkspaceShellState
                                       borderRadius: BorderRadius.circular(
                                         SolRadius.md,
                                       ),
-                                      child: widget.child,
+                                      // The strip above always owns the
+                                      // status-bar inset on a tablet, so the
+                                      // page must not pay for it again.
+                                      child: MediaQuery(
+                                        data: MediaQuery.of(context).copyWith(
+                                          padding: MediaQuery.paddingOf(
+                                            context,
+                                          ).copyWith(top: 0),
+                                        ),
+                                        child: widget.child,
+                                      ),
                                     ),
                                   ),
                                   TabletPeekSheet(
@@ -585,12 +612,15 @@ class _AdaptiveWorkspaceShellState
                       child: Builder(
                         builder: (context) {
                           final mq = MediaQuery.of(context);
-                          // The strip above owns the status-bar inset, so the
-                          // canvas is stripped of it: a lens' app bar or
-                          // SafeArea must not pay for the inset a second
-                          // time. The nav bar's clearance is only reserved
-                          // while the bar is on screen: a nested page owns the
-                          // bottom inset, so its content may sit at the edge.
+                          // With documents open the strip above owns the
+                          // status-bar inset, so the canvas is stripped of it:
+                          // a lens' app bar or SafeArea must not pay for the
+                          // inset a second time. With the strip collapsed the
+                          // inset stays with the page, so its app bar paints
+                          // the notch band in its own colour. The nav bar's
+                          // clearance is only reserved while the bar is on
+                          // screen: a nested page owns the bottom inset, so
+                          // its content may sit at the edge.
                           final bottomViewReserve = showFooterPill
                               ? mq.viewPadding.bottom +
                                     MobileBottomNavBar.bottomClearance
@@ -602,7 +632,7 @@ class _AdaptiveWorkspaceShellState
                           return MediaQuery(
                             data: mq.copyWith(
                               padding: mq.padding.copyWith(
-                                top: 0,
+                                top: tabs.tabs.isEmpty ? mq.padding.top : 0,
                                 bottom: bottomPaddingReserve,
                               ),
                               viewPadding: mq.viewPadding.copyWith(

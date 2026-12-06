@@ -51,14 +51,15 @@ class WorkspaceTitleBar extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final barHeight = compact ? 40.0 : 50.0;
     final documents = tabs.tabs;
-    // A phone's status bar belongs to the topmost band, so an empty strip
-    // still reserves that inset even though it draws nothing.
+    // The strip paints the status-bar band while it is up: documents are the
+    // only thing a phone keeps above the canvas, so they claim the inset.
     final topInset = MediaQuery.paddingOf(context).top;
     // Even collapsed the strip keeps one step of air on desktop/tablet so the
-    // canvas never sits flush against the top edge of the body. On narrow
-    // screens (compact), the lens switcher leads the bar, so the bar is always
-    // up and the switcher claims the status-bar inset.
-    final collapsedHeight = compact ? topInset : topInset + SolSpace.sm;
+    // canvas never sits flush against the top edge of the body. A phone's
+    // empty strip is not chrome at all: it collapses to nothing and the lens'
+    // own app bar (or its SafeArea) manages the status-bar inset, so the bar
+    // can paint that strip in its own colour instead of the shell's.
+    final collapsedHeight = compact ? 0.0 : topInset + SolSpace.sm;
     // With a leading widget the bar is the phone's only top band: it stays up
     // even when no document owns the strip.
     final showsBar = documents.isNotEmpty || leading != null;

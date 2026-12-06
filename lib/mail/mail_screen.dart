@@ -1697,6 +1697,9 @@ class _MailSearchFilterBar extends StatelessWidget {
             fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
             contentPadding: const EdgeInsets.symmetric(vertical: 0),
             hintText: 'searchEmailsHint'.tr(),
+            // One line, like the pill: a narrow toolbar trims the hint rather
+            // than wrapping it into a second row under the field.
+            hintMaxLines: 1,
             hintStyle: text.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -1750,6 +1753,7 @@ class _MailSearchFilterBar extends StatelessWidget {
           decoration: InputDecoration(
             isDense: true,
             hintText: 'searchEmailsHint'.tr(),
+            hintMaxLines: 1,
             prefixIcon: const Icon(Symbols.search, size: 20),
             suffixIcon: IconButton(
               tooltip: 'emailFilters'.tr(),

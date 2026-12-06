@@ -712,7 +712,7 @@
   "forward": "转发",
   "replyAll": "全部回复",
   "movedToFolder": "已移至{folder}",
-  "searchEmailsHint": "搜索邮件...",
+  "searchEmailsHint": "搜索邮件",
   "addAttachment": "添加附件",
   "removeAttachment": "移除附件",
   "removeRecipient": "移除收件人",

@@ -126,12 +126,16 @@ class ContextualSidebar extends ConsumerWidget {
     switch (activeLens) {
       case WorkspaceLens.mail:
         final selectedFolder = ref.watch(selectedFolderProvider);
-        const folders = [
-          ('inbox', 'Inbox', Symbols.inbox_rounded),
-          ('sent', 'Sent', Symbols.send_rounded),
-          ('drafts', 'Drafts', Symbols.drafts_rounded),
-          ('archive', 'Archive', Symbols.archive_rounded),
-          ('trash', 'Trash', Symbols.delete_rounded),
+        // Every folder the mail stack knows, in navigation order. Spam is the
+        // service's Junk folder: it is where the filter sends suspicious mail,
+        // so it has to be reachable without opening a message's move menu.
+        final folders = [
+          ('inbox', 'folderInbox'.tr(), Symbols.inbox_rounded),
+          ('sent', 'folderSent'.tr(), Symbols.send_rounded),
+          ('drafts', 'folderDrafts'.tr(), Symbols.drafts_rounded),
+          ('archive', 'folderArchive'.tr(), Symbols.archive_rounded),
+          ('spam', 'folderSpam'.tr(), Symbols.report_rounded),
+          ('trash', 'folderTrash'.tr(), Symbols.delete_rounded),
         ];
         return Column(
           children: [

@@ -23,20 +23,21 @@ final shellScaffoldKey = GlobalKey<ScaffoldState>();
 /// the page sits above the tab's root, or null where the app bar should carry
 /// nothing.
 ///
-/// A phone's drawer lives on the bottom bar's leading floating action, so the
-/// root page's app bar keeps its left edge for the title. Wide screens return
-/// null too: the rail already owns the drawer and the app bar needs the room
-/// for its title.
+/// A nested page leads with Back at every width: navigation is disabled there,
+/// so the page has to offer its own way out. A root page's leading slot stays
+/// free — a phone's drawer lives on the bottom bar, and a wide screen's rail
+/// already owns navigation — so the title keeps that room.
 ///
 /// Must be called from a context *above* the page's own [Scaffold], so the
 /// router lookup finds the tab's stack rather than the page's own route.
 Widget? appBarDrawerButton(BuildContext context) {
-  if (isWideScreen(context)) return null;
   // Only this stack counts: a parent that could pop (the tabs or the root
   // router) is not what Back would pop, and the shell's root page has to keep
-  // offering the drawer.
-  if (context.router.canPop(ignoreParentRoutes: true)) {
-    return BackButton(onPressed: () => context.router.maybePop());
+  // offering the drawer. A page mounted without a router (a widget test, a
+  // standalone preview) simply has no stack to lead with.
+  final stack = StackRouterScope.of(context);
+  if (stack != null && stack.controller.canPop(ignoreParentRoutes: true)) {
+    return BackButton(onPressed: () => stack.controller.maybePop());
   }
   return null;
 }
@@ -126,11 +127,18 @@ class PageScaffold extends StatelessWidget {
             )
           : null,
       floatingActionButton: floatingActionButton,
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxContentWidth),
-          child: Padding(padding: padding, child: child),
+      // Without an app bar the page is the topmost band, so it has to keep
+      // its own content out of the status bar. With one, the bar owns that
+      // inset and paints it; adding it here too would double the gap.
+      body: SafeArea(
+        top: !showAppBar,
+        bottom: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxContentWidth),
+            child: Padding(padding: padding, child: child),
+          ),
         ),
       ),
     );

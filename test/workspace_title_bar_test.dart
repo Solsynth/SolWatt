@@ -488,6 +488,66 @@ void main() {
     expect(find.byType(MobileLensSwitcher), findsNothing);
   });
 
+  testWidgets(
+    'a phone leaves the status bar to the page until a document opens',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final container = await _container();
+      addTearDown(container.dispose);
+
+      Widget shell(Widget child) => UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: createSolWattTheme(Brightness.light),
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(390, 844),
+              padding: EdgeInsets.only(top: 24),
+              viewPadding: EdgeInsets.only(top: 24),
+            ),
+            child: AdaptiveWorkspaceShell(
+              isShown: true,
+              selectedIndex: 0,
+              onSelected: (_) {},
+              child: child,
+            ),
+          ),
+        ),
+      );
+
+      Widget topInsetProbe() => Builder(
+        builder: (context) =>
+            Text('top:${MediaQuery.paddingOf(context).top.toInt()}'),
+      );
+
+      // With no document the strip is not chrome at all: the page keeps the
+      // status-bar inset so its own app bar paints that band.
+      await tester.pumpWidget(shell(topInsetProbe()));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byType(WorkspaceTitleBar)).height, 0);
+      expect(find.text('top:24'), findsOneWidget);
+
+      // A document brings the strip up, and the strip — not the page below —
+      // now owns the status bar.
+      container
+          .read(workspaceTabsProvider.notifier)
+          .claim(
+            domain: WorkspaceDomain.pages,
+            entityId: 'page-1',
+            title: 'Runbook',
+          );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byType(WorkspaceTitleBar)).height,
+        greaterThan(24),
+      );
+      expect(find.text('top:0'), findsOneWidget);
+    },
+  );
+
   testWidgets('the title bar keeps its place with documents open', (
     tester,
   ) async {
@@ -600,6 +660,25 @@ void main() {
     expect(find.text('Favorites'), findsOneWidget);
     expect(find.text('MAIL'), findsOneWidget);
     expect(find.textContaining('('), findsNothing);
+    // The mail tree carries every folder the service has, including the
+    // spam/junk folder the filter fills.
+    for (final folder in [
+      'Inbox',
+      'Sent',
+      'Drafts',
+      'Archive',
+      'Spam',
+      'Trash',
+    ]) {
+      expect(
+        find.descendant(
+          of: find.byType(ContextualSidebar),
+          matching: find.text(folder),
+        ),
+        findsOneWidget,
+        reason: 'the mail sidebar must list $folder',
+      );
+    }
   });
 
   testWidgets('the docked sidebar folds away instead of vanishing', (
