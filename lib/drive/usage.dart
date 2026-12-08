@@ -51,9 +51,11 @@ final driveStorageUsageProvider = FutureProvider<DriveStorageSnapshot?>((ref) as
           usage: quota.toUsageMap(),
         );
       }
-      final usage = await ref.watch(billingUsageProvider.future);
+      final usageFuture = ref.watch(billingUsageProvider.future);
+      final quotaFuture = ref.watch(billingQuotaProvider.future);
+      final usage = await usageFuture;
       if (usage == null) return null;
-      final quota = await ref.watch(billingQuotaProvider.future);
+      final quota = await quotaFuture;
       final used =
           (usage['used_bytes'] as num?)?.toInt() ??
           ((usage['used_quota'] as num? ?? 0) * 1024 * 1024).round();

@@ -66,11 +66,13 @@ final driveFavoritePathsProvider =
           favoriteCloudFilesProvider(workspaceId).future,
         );
         final client = ref.read(wattEngineClientProvider);
-        final paths = <String, String>{};
-        for (final file in files) {
-          paths[file.id] = await driveFolderPathOf(client, file);
-        }
-        return paths;
+        final entries = await Future.wait(
+          files.map(
+            (file) async =>
+                MapEntry(file.id, await driveFolderPathOf(client, file)),
+          ),
+        );
+        return Map<String, String>.fromEntries(entries);
       },
     );
 

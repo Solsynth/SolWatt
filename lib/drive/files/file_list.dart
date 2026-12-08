@@ -614,54 +614,120 @@ class FileListScreen extends HookConsumerWidget {
                   ),
           ),
         ),
-        if (isSelectionModeValue)
-          _DriveSelectionStatusBar(
-            selectionCount: selectedFileIdsValue.length,
-            allVisibleSelected:
-                visibleFileIdsValue.isNotEmpty &&
-                visibleFileIdsValue.difference(selectedFileIdsValue).isEmpty,
-            onCancel: () {
-              selectedFileIds?.value = <String>{};
-              isSelectionMode?.value = false;
-            },
-            onToggleSelectAll: () {
-              if (visibleFileIds == null || selectedFileIds == null) {
-                return;
-              }
-              if (visibleFileIdsValue.isEmpty) return;
-              final allSelected = visibleFileIdsValue
-                  .difference(selectedFileIdsValue)
-                  .isEmpty;
-              if (allSelected) {
-                selectedFileIds.value = selectedFileIdsValue.difference(
-                  visibleFileIdsValue,
-                );
-              } else {
-                selectedFileIds.value = {
-                  ...selectedFileIdsValue,
-                  ...visibleFileIdsValue,
-                };
-              }
-            },
-            onDownload: selectedFileIdsValue.isEmpty
-                ? null
-                : () async {
-                    final files = await _resolveSelectedFiles(
-                      ref,
-                      selectedFileIdsValue,
-                    );
-                    if (files.isEmpty) return;
-                    await ref
-                        .read(driveFileDownloaderProvider)
-                        .downloadFiles(
-                          files,
-                          useDownloadsFolder:
-                              HardwareKeyboard.instance.isShiftPressed,
-                        );
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          child: isSelectionModeValue
+              ? _DriveSelectionStatusBar(
+                  key: const ValueKey('drive-selection-bar'),
+                  selectionCount: selectedFileIdsValue.length,
+                  allVisibleSelected:
+                      visibleFileIdsValue.isNotEmpty &&
+                      visibleFileIdsValue
+                          .difference(selectedFileIdsValue)
+                          .isEmpty,
+                  onCancel: () {
+                    selectedFileIds?.value = <String>{};
+                    isSelectionMode?.value = false;
                   },
-            onDelete: selectedFileIdsValue.isEmpty
-                ? null
-                : () async {
+                  onToggleSelectAll: () {
+                    if (visibleFileIds == null || selectedFileIds == null) {
+                      return;
+                    }
+                    if (visibleFileIdsValue.isEmpty) return;
+                    final allSelected = visibleFileIdsValue
+                        .difference(selectedFileIdsValue)
+                        .isEmpty;
+                    if (allSelected) {
+                      selectedFileIds.value = selectedFileIdsValue.difference(
+                        visibleFileIdsValue,
+                      );
+                    } else {
+                      selectedFileIds.value = {
+                        ...selectedFileIdsValue,
+                        ...visibleFileIdsValue,
+                      };
+                    }
+                  },
+                  onMove:
+                      selectedFileIdsValue.isEmpty ||
+                          modeValue != FileListMode.normal
+                      ? null
+                      : () async {
+                          final label = selectedFileIdsValue.length == 1
+                              ? 'fileSelected'.tr(args: ['1'])
+                              : 'filesSelected'.tr(
+                                  args: [
+                                    selectedFileIdsValue.length.toString(),
+                                  ],
+                                );
+                          final targetPath = await showDriveFolderSelectorSheet(
+                            context,
+                            label: label,
+                          );
+                          if (targetPath == null || !context.mounted) return;
+                          showLoadingModal(context);
+                          try {
+                            final driveApi = ref
+                                .read(solarNetworkClientProvider)
+                                .drive;
+                            final cache = ref.read(
+                              driveFolderPathCacheProvider,
+                            );
+                            final normalized = targetPath.trim().isEmpty
+                                ? '/'
+                                : targetPath.trim();
+                            final String? parentId;
+                            if (normalized == '/') {
+                              parentId = null;
+                            } else {
+                              final resolution = await resolveDriveParentId(
+                                driveApi,
+                                path: normalized,
+                                workspaceId: activeWorkspaceId,
+                                cache: cache,
+                              );
+                              parentId = resolution.parentId;
+                            }
+                            await ref
+                                .read(driveFileUploaderProvider)
+                                .moveFiles(
+                                  selectedFileIdsValue.toList(),
+                                  parentId: parentId,
+                                  indexed: true,
+                                );
+                            selectedFileIds?.value = <String>{};
+                            isSelectionMode?.value = false;
+                            invalidateIndexedDriveViews(ref, activeTab!.id);
+                            showSnackBar('fileMoved'.tr());
+                          } catch (_) {
+                            showSnackBar('failedToMoveFile'.tr());
+                          } finally {
+                            if (context.mounted) {
+                              hideLoadingModal(context);
+                            }
+                          }
+                        },
+                  onDownload: selectedFileIdsValue.isEmpty
+                      ? null
+                      : () async {
+                          final files = await _resolveSelectedFiles(
+                            ref,
+                            selectedFileIdsValue,
+                          );
+                          if (files.isEmpty) return;
+                          await ref
+                              .read(driveFileDownloaderProvider)
+                              .downloadFiles(
+                                files,
+                                useDownloadsFolder:
+                                    HardwareKeyboard.instance.isShiftPressed,
+                              );
+                        },
+                  onDelete: selectedFileIdsValue.isEmpty
+                      ? null
+                      : () async {
                     final confirmed = await showConfirmAlert(
                       'confirmDeleteSelectedFiles'.tr(),
                       'deleteSelectedFiles'.tr(),
@@ -698,7 +764,9 @@ class FileListScreen extends HookConsumerWidget {
                       }
                     }
                   },
-          ),
+                )
+              : const SizedBox.shrink(key: ValueKey('drive-selection-empty')),
+        ),
       ],
     );
 
@@ -1031,35 +1099,41 @@ class FileListScreen extends HookConsumerWidget {
     final normalizedPath = drivePath.trim();
     if (normalizedPath.isEmpty || normalizedPath == '/') return;
 
-    final uploader = ref.read(driveFileUploaderProvider);
     final driveApi = ref.read(solarNetworkClientProvider).drive;
+    final cache = ref.read(driveFolderPathCacheProvider);
     final segments = normalizedPath
         .split('/')
         .where((segment) => segment.isNotEmpty)
         .toList();
 
+    String? parentId;
     var currentPath = '';
     for (final segment in segments) {
       final nextPath = '$currentPath/$segment';
-      try {
-        await uploader.resolveParentIdFromPath(
-          path: nextPath,
-          poolId: poolId,
-          workspaceId: workspaceId,
-        );
-      } catch (_) {
-        final parentId = currentPath.isEmpty
-            ? null
-            : await uploader.resolveParentIdFromPath(
-                path: currentPath,
-                poolId: poolId,
-                workspaceId: workspaceId,
-              );
-        await driveApi.createFolder(
+      final cachedId = cache.get(workspaceId, poolId, nextPath);
+      if (cachedId != null) {
+        parentId = cachedId;
+        currentPath = nextPath;
+        continue;
+      }
+
+      final resolution = await resolveDriveParentId(
+        driveApi,
+        path: nextPath,
+        poolId: poolId,
+        workspaceId: workspaceId,
+        cache: cache,
+      );
+      if (resolution.found && resolution.parentId != null) {
+        parentId = resolution.parentId;
+      } else {
+        final created = await driveApi.createFolder(
           name: segment,
           parentId: parentId,
           workspaceId: workspaceId,
         );
+        parentId = created.id;
+        cache.put(workspaceId, poolId, nextPath, created.id);
       }
       currentPath = nextPath;
     }
@@ -1228,119 +1302,91 @@ class FileListScreen extends HookConsumerWidget {
     await showDialog(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text('createNewFolder').tr(),
-          content: Form(
-            key: formKey,
-            child: TextFormField(
-              controller: nameController,
-              decoration: InputDecoration(
-                labelText: 'folderName'.tr(),
-                hintText: 'folderNameHint'.tr(),
-                border: const OutlineInputBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(12)),
+        builder: (context, setState) {
+          Future<void> submitCreateFolder() async {
+            if (!formKey.currentState!.validate() || isCreating) return;
+            setState(() => isCreating = true);
+            try {
+              final driveApi = ref.read(solarNetworkClientProvider).drive;
+              final cache = ref.read(driveFolderPathCacheProvider);
+              final resolution = await resolveDriveParentId(
+                driveApi,
+                path: currentPath,
+                poolId: poolId,
+                workspaceId: workspaceId,
+                cache: cache,
+              );
+              await driveApi.createFolder(
+                name: nameController.text.trim(),
+                parentId: resolution.parentId,
+                workspaceId: workspaceId,
+              );
+              if (dialogContext.mounted) {
+                Navigator.of(dialogContext).pop();
+              }
+              invalidateIndexedDriveViews(ref, tabId);
+              showSnackBar('folderCreated'.tr());
+            } catch (e) {
+              if (context.mounted) {
+                setState(() => isCreating = false);
+                showSnackBar(
+                  'folderCreationFailed'.tr(args: [e.toString()]),
+                );
+              }
+            }
+          }
+
+          return AlertDialog(
+            title: Text('createNewFolder').tr(),
+            content: Form(
+              key: formKey,
+              child: TextFormField(
+                controller: nameController,
+                decoration: InputDecoration(
+                  labelText: 'folderName'.tr(),
+                  hintText: 'folderNameHint'.tr(),
+                  border: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(12)),
+                  ),
                 ),
-              ),
-              autofocus: true,
-              enabled: !isCreating,
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'folderNameRequired'.tr();
-                }
-                if (value.contains(RegExp(r'[/\\:*?"<>|]'))) {
-                  return 'folderNameInvalid'.tr();
-                }
-                if (value.length > 255) {
-                  return 'folderNameTooLong'.tr();
-                }
-                return null;
-              },
-              onFieldSubmitted: (_) async {
-                if (formKey.currentState!.validate()) {
-                  setState(() => isCreating = true);
-                  try {
-                    final driveApi = ref.read(solarNetworkClientProvider).drive;
-                    final uploader = ref.read(driveFileUploaderProvider);
-                    final parentId = await uploader.resolveParentIdFromPath(
-                      path: currentPath,
-                      poolId: poolId,
-                      workspaceId: workspaceId,
-                    );
-                    await driveApi.createFolder(
-                      name: nameController.text.trim(),
-                      parentId: parentId,
-                      workspaceId: workspaceId,
-                    );
-                    if (dialogContext.mounted) {
-                      Navigator.of(dialogContext).pop();
-                    }
-                    invalidateIndexedDriveViews(ref, tabId);
-                    showSnackBar('folderCreated'.tr());
-                  } catch (e) {
-                    if (context.mounted) {
-                      setState(() => isCreating = false);
-                      showSnackBar(
-                        'folderCreationFailed'.tr(args: [e.toString()]),
-                      );
-                    }
+                autofocus: true,
+                enabled: !isCreating,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'folderNameRequired'.tr();
                   }
-                }
-              },
-              onTapOutside: (_) =>
-                  FocusManager.instance.primaryFocus?.unfocus(),
+                  if (value.contains(RegExp(r'[/\\:*?"<>|]'))) {
+                    return 'folderNameInvalid'.tr();
+                  }
+                  if (value.length > 255) {
+                    return 'folderNameTooLong'.tr();
+                  }
+                  return null;
+                },
+                onFieldSubmitted: (_) => submitCreateFolder(),
+                onTapOutside: (_) =>
+                    FocusManager.instance.primaryFocus?.unfocus(),
+              ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: isCreating ? null : () => Navigator.of(context).pop(),
-              child: Text('cancel').tr(),
-            ),
-            TextButton.icon(
-              onPressed: isCreating
-                  ? null
-                  : () async {
-                      if (!formKey.currentState!.validate()) return;
-                      setState(() => isCreating = true);
-                      try {
-                        final driveApi = ref
-                            .read(solarNetworkClientProvider)
-                            .drive;
-                        final uploader = ref.read(driveFileUploaderProvider);
-                        final parentId = await uploader.resolveParentIdFromPath(
-                          path: currentPath,
-                          poolId: poolId,
-                          workspaceId: workspaceId,
-                        );
-                        await driveApi.createFolder(
-                          name: nameController.text.trim(),
-                          parentId: parentId,
-                          workspaceId: workspaceId,
-                        );
-                        if (dialogContext.mounted) {
-                          Navigator.of(dialogContext).pop();
-                        }
-                        invalidateIndexedDriveViews(ref, tabId);
-                        showSnackBar('folderCreated'.tr());
-                      } catch (e) {
-                        if (context.mounted) {
-                          setState(() => isCreating = false);
-                          showSnackBar(
-                            'folderCreationFailed'.tr(args: [e.toString()]),
-                          );
-                        }
-                      }
-                    },
-              label: isCreating
-                  ? SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text('createDirectory').tr(),
-              icon: const Icon(Symbols.create_new_folder),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: isCreating ? null : () => Navigator.of(context).pop(),
+                child: Text('cancel').tr(),
+              ),
+              TextButton.icon(
+                onPressed: isCreating ? null : submitCreateFolder,
+                label: isCreating
+                    ? SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text('createDirectory').tr(),
+                icon: const Icon(Symbols.create_new_folder),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1600,14 +1646,17 @@ class _DriveSelectionStatusBar extends StatelessWidget {
   final bool allVisibleSelected;
   final VoidCallback onCancel;
   final VoidCallback onToggleSelectAll;
+  final VoidCallback? onMove;
   final VoidCallback? onDownload;
   final VoidCallback? onDelete;
 
   const _DriveSelectionStatusBar({
+    super.key,
     required this.selectionCount,
     required this.allVisibleSelected,
     required this.onCancel,
     required this.onToggleSelectAll,
+    this.onMove,
     required this.onDownload,
     required this.onDelete,
   });
@@ -1649,6 +1698,12 @@ class _DriveSelectionStatusBar extends StatelessWidget {
                   allVisibleSelected ? 'deselectAll'.tr() : 'selectAll'.tr(),
                 ),
               ),
+              if (onMove != null)
+                IconButton(
+                  onPressed: onMove,
+                  tooltip: 'moveToFolder'.tr(),
+                  icon: const Icon(Symbols.drive_file_move),
+                ),
               IconButton(
                 onPressed: onDownload,
                 tooltip: 'download'.tr(),

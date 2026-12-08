@@ -36,7 +36,7 @@ import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 enum FileListMode { normal, unindexed }
 
-enum FileListViewMode { list, columns, waterfall }
+enum FileListViewMode { list, grid, columns, waterfall }
 
 /// Payload for dragging indexed drive items between folders.
 class _DriveMoveDragData {
@@ -133,11 +133,19 @@ Future<void> _moveDriveItemsToPath({
   required String path,
 }) async {
   if (fileIds.isEmpty) return;
-  final uploader = ref.read(driveFileUploaderProvider);
   String? parentId;
   final normalized = path.trim().isEmpty ? '/' : path.trim();
   if (normalized != '/') {
-    parentId = await uploader.resolveParentIdFromPath(path: normalized);
+    final driveApi = ref.read(solarNetworkClientProvider).drive;
+    final cache = ref.read(driveFolderPathCacheProvider);
+    final workspaceId = ref.read(activeDriveWorkspaceIdProvider);
+    final resolution = await resolveDriveParentId(
+      driveApi,
+      path: normalized,
+      workspaceId: workspaceId,
+      cache: cache,
+    );
+    parentId = resolution.parentId;
   }
   if (!context.mounted) return;
   await _moveDriveItems(
@@ -149,6 +157,20 @@ Future<void> _moveDriveItemsToPath({
   );
 }
 
+/// Opens the folder picker sheet and returns the selected destination path, or
+/// `null` if cancelled.
+Future<String?> showDriveFolderSelectorSheet(
+  BuildContext context, {
+  required String label,
+}) {
+  return showModalBottomSheet<String>(
+    useRootNavigator: true,
+    context: context,
+    isScrollControlled: true,
+    builder: (ctx) => _FolderSelectorSheet(fileName: label),
+  );
+}
+
 Future<void> _showIndexedMoveSheet({
   required BuildContext context,
   required WidgetRef ref,
@@ -156,12 +178,7 @@ Future<void> _showIndexedMoveSheet({
   required String fileId,
   required String fileName,
 }) async {
-  final result = await showModalBottomSheet<String>(
-    useRootNavigator: true,
-    context: context,
-    isScrollControlled: true,
-    builder: (ctx) => _FolderSelectorSheet(fileName: fileName),
-  );
+  final result = await showDriveFolderSelectorSheet(context, label: fileName);
   if (result == null || !context.mounted) return;
   await _moveDriveItemsToPath(
     context: context,
@@ -658,7 +675,9 @@ class FileListView extends HookConsumerWidget {
         isSliver: true,
         footerSkeletonChild: listSkeleton,
         contentBuilder: (data, footer) => data.isEmpty
-            ? SliverToBoxAdapter(child: _buildEmptyUnindexedFilesHint(ref))
+            ? SliverToBoxAdapter(
+                child: _buildEmptyUnindexedFilesHint(ref, filters),
+              )
             : _buildUnindexedFileListContent(
                 data,
                 ref,
@@ -684,7 +703,7 @@ class FileListView extends HookConsumerWidget {
         footerSkeletonChild: listSkeleton,
         contentBuilder: (data, footer) => data.isEmpty
             ? SliverToBoxAdapter(
-                child: _buildEmptyDirectoryHint(ref, currentPath),
+                child: _buildEmptyDirectoryHint(ref, currentPath, filters),
               )
             : _buildFileListContent(
                 data,
@@ -705,17 +724,40 @@ class FileListView extends HookConsumerWidget {
       ),
     };
 
+    final scheme = Theme.of(context).colorScheme;
+    final ancestorStyle = TextStyle(
+      fontSize: 13.5,
+      fontWeight: FontWeight.w500,
+      color: scheme.onSurfaceVariant,
+    );
+    final currentCrumbStyle = TextStyle(
+      fontSize: 13.5,
+      fontWeight: FontWeight.w700,
+      color: scheme.onSurface,
+    );
+
+    Widget buildCrumbPill({
+      required Widget child,
+      VoidCallback? onTap,
+    }) {
+      return InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: child,
+        ),
+      );
+    }
+
     late Widget pathWidget;
     if (modeValue == FileListMode.unindexed) {
       pathWidget = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Symbols.inventory_2, size: 20),
-          const Gap(8),
-          Text(
-            'unindexedFiles',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-          ).tr(),
+          Icon(Symbols.inventory_2, size: 18, color: scheme.onSurfaceVariant),
+          const Gap(6),
+          Text('unindexedFiles'.tr(), style: currentCrumbStyle),
         ],
       );
     } else if (currentPathValue == '/') {
@@ -723,16 +765,16 @@ class FileListView extends HookConsumerWidget {
         context: context,
         ref: ref,
         path: '/',
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Symbols.folder, size: 20),
-            const Gap(8),
-            Text(
-              'rootDirectory',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ).tr(),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Symbols.folder, size: 18, color: scheme.primary),
+              const Gap(6),
+              Text('rootDirectory'.tr(), style: currentCrumbStyle),
+            ],
+          ),
         ),
       );
     } else {
@@ -740,35 +782,37 @@ class FileListView extends HookConsumerWidget {
           .split('/')
           .where((part) => part.isNotEmpty)
           .toList();
-      final breadcrumbs = <Widget>[];
-
-      // Add root (drop target to move items back to root)
-      breadcrumbs.add(
+      final parentPath = pathParts.length <= 1
+          ? '/'
+          : '/${pathParts.sublist(0, pathParts.length - 1).join('/')}';
+      final breadcrumbs = <Widget>[
+        IconButton(
+          icon: const Icon(Symbols.arrow_upward, size: 18),
+          tooltip: 'back'.tr(),
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 30, height: 30),
+          onPressed: isRefreshing ? null : () => currentPath.value = parentPath,
+        ),
+        const Gap(2),
         _wrapPathDropTarget(
           context: context,
           ref: ref,
           path: '/',
-          child: InkWell(
+          child: buildCrumbPill(
             onTap: () => currentPath.value = '/',
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Symbols.folder, size: 20),
+                Icon(Symbols.folder, size: 16, color: scheme.onSurfaceVariant),
                 const Gap(4),
-                Text(
-                  'root'.tr(),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                  ),
-                ),
+                Text('root'.tr(), style: ancestorStyle),
               ],
             ),
           ),
         ),
-      );
+      ];
 
-      // Add path parts
       String currentPathBuilder = '';
       for (int i = 0; i < pathParts.length; i++) {
         currentPathBuilder += '/${pathParts[i]}';
@@ -776,41 +820,32 @@ class FileListView extends HookConsumerWidget {
 
         breadcrumbs.add(
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 2),
             child: Text(
               '/',
               style: TextStyle(
-                fontSize: 18,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 13.5,
+                color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
               ),
             ),
           ),
         );
         if (i == pathParts.length - 1) {
-          // Current directory
           breadcrumbs.add(
-            Text(
-              pathParts[i],
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Text(pathParts[i], style: currentCrumbStyle),
             ),
           );
         } else {
-          // Clickable parent directory (also accepts drops)
           breadcrumbs.add(
             _wrapPathDropTarget(
               context: context,
               ref: ref,
               path: path,
-              child: InkWell(
+              child: buildCrumbPill(
                 onTap: () => currentPath.value = path,
-                child: Text(
-                  pathParts[i],
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                  ),
-                ),
+                child: Text(pathParts[i], style: ancestorStyle),
               ),
             ),
           );
@@ -823,20 +858,61 @@ class FileListView extends HookConsumerWidget {
       );
     }
 
+    final activeQueryText = queryValue?.trim() ?? '';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Gap(10),
+        const Gap(8),
 
-        // Breadcrumbs and view switch at the top
+        // Breadcrumbs, active filter chips, and view switch at the top
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 16, 10),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Row(
             children: [
               Expanded(
                 child: AbsorbPointer(
                   absorbing: isRefreshing,
-                  child: pathWidget,
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      pathWidget,
+                      if (activeQueryText.isNotEmpty)
+                        InputChip(
+                          avatar: const Icon(Symbols.search, size: 15),
+                          label: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 140),
+                            child: Text(
+                              activeQueryText,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          deleteButtonTooltipMessage: 'clearSearch'.tr(),
+                          onDeleted: () => query.value = null,
+                        ),
+                      if (filters.value.hasActiveFilters)
+                        InputChip(
+                          avatar: const Icon(Symbols.filter_list, size: 15),
+                          label: Text(
+                            '${filters.value.activeCount}',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          deleteButtonTooltipMessage: 'clearFilters'.tr(),
+                          onDeleted: () => filters.value = DriveFileFilters(
+                            order: filters.value.order,
+                            orderDesc: filters.value.orderDesc,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
               const Gap(12),
@@ -846,6 +922,11 @@ class FileListView extends HookConsumerWidget {
                     value: FileListViewMode.list,
                     icon: const Icon(Symbols.list),
                     tooltip: 'listView'.tr(),
+                  ),
+                  ButtonSegment<FileListViewMode>(
+                    value: FileListViewMode.grid,
+                    icon: const Icon(Symbols.grid_view),
+                    tooltip: 'gridView'.tr(),
                   ),
                   if (modeValue == FileListMode.normal)
                     ButtonSegment<FileListViewMode>(
@@ -971,16 +1052,26 @@ class FileListView extends HookConsumerWidget {
               : CustomScrollView(
                   slivers: [
                     SliverGap(
-                      viewModeValue == FileListViewMode.waterfall ? 4 : 20,
+                      viewModeValue == FileListViewMode.waterfall
+                          ? 4
+                          : viewModeValue == FileListViewMode.grid
+                          ? 12
+                          : 20,
                     ),
                     bodyWidget!,
                     SliverGap(
-                      viewModeValue == FileListViewMode.waterfall ? 4 : 20,
+                      viewModeValue == FileListViewMode.waterfall
+                          ? 4
+                          : viewModeValue == FileListViewMode.grid
+                          ? 12
+                          : 20,
                     ),
                   ],
                 ).padding(
                   horizontal: viewModeValue == FileListViewMode.waterfall
                       ? 4
+                      : viewModeValue == FileListViewMode.grid
+                      ? 12
                       : null,
                 ),
         ),
@@ -1031,6 +1122,35 @@ class FileListView extends HookConsumerWidget {
       ),
     );
     return switch (currentViewMode.value) {
+      // Grid mode
+      FileListViewMode.grid => _buildDriveGridSliver(
+        context: context,
+        ref: ref,
+        items: items,
+        footer: footer,
+        isSelectionMode: isSelectionMode.value,
+        selectedIds: selectedFileIds.value,
+        onTapFile: (file) {
+          if (isSelectionMode.value) {
+            toggleSelection(selectedFileIds, file);
+            return;
+          }
+          if (file.isFolder) {
+            currentPath.value = currentPath.value == '/'
+                ? '/${file.name}'
+                : '${currentPath.value}/${file.name}';
+          } else {
+            onOpenFile(file);
+          }
+        },
+        onLongPressFile: (file) {
+          if (!isSelectionMode.value) {
+            isSelectionMode.value = true;
+          }
+          toggleSelection(selectedFileIds, file);
+        },
+        onInspect: onInspectFile,
+      ),
       // Waterfall mode
       FileListViewMode.waterfall => SliverMasonryGrid(
         gridDelegate: SliverSimpleGridDelegateWithMaxCrossAxisExtent(
@@ -1245,59 +1365,47 @@ class FileListView extends HookConsumerWidget {
   Widget _buildEmptyDirectoryHint(
     WidgetRef ref,
     ValueNotifier<String> currentPath,
+    ValueNotifier<DriveFileFilters> filters,
   ) {
-    return Card(
-      margin: viewMode.value == FileListViewMode.waterfall
-          ? const EdgeInsets.fromLTRB(0, 0, 0, 16)
-          : const EdgeInsets.fromLTRB(12, 0, 12, 16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Symbols.folder_off, size: 64, color: Colors.grey),
-            const Gap(16),
-            Text(
-              'thisDirectoryIsEmpty',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Theme.of(ref.context).textTheme.bodyLarge?.color,
-              ),
-            ).tr(),
-            const Gap(8),
-            Text(
-              'emptyDirectoryHint',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Theme.of(
-                  ref.context,
-                ).textTheme.bodyMedium?.color?.withOpacity(0.7),
-              ),
-            ).tr(),
-            const Gap(16),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ElevatedButton.icon(
-                    onPressed: onPickAndUpload,
-                    icon: const Icon(Symbols.upload_file),
-                    label: Text('uploadFiles').tr(),
-                  ),
-                  const Gap(12),
-                  OutlinedButton.icon(
-                    onPressed: onShowCreateFolder,
-                    icon: const Icon(Symbols.create_new_folder),
-                    label: Text('createDirectory').tr(),
-                  ),
-                ],
-              ),
+    final hasQuery = (query.value?.trim() ?? '').isNotEmpty;
+    final hasFilters = filters.value.hasActiveFilters;
+    return _DriveEmptyState(
+      icon: hasQuery
+          ? Symbols.search
+          : hasFilters
+          ? Symbols.filter_list
+          : Symbols.folder_open,
+      title: 'thisDirectoryIsEmpty'.tr(),
+      body: 'emptyDirectoryHint'.tr(),
+      actions: [
+        if (hasQuery)
+          OutlinedButton.icon(
+            onPressed: () => query.value = null,
+            icon: const Icon(Symbols.close, size: 18),
+            label: Text('clearSearch'.tr()),
+          )
+        else if (hasFilters)
+          OutlinedButton.icon(
+            onPressed: () => filters.value = DriveFileFilters(
+              order: filters.value.order,
+              orderDesc: filters.value.orderDesc,
             ),
-          ],
-        ),
-      ),
+            icon: const Icon(Symbols.filter_list_off, size: 18),
+            label: Text('clearFilters'.tr()),
+          )
+        else ...[
+          FilledButton.tonalIcon(
+            onPressed: onPickAndUpload,
+            icon: const Icon(Symbols.upload_file, size: 18),
+            label: Text('uploadFiles'.tr()),
+          ),
+          OutlinedButton.icon(
+            onPressed: onShowCreateFolder,
+            icon: const Icon(Symbols.create_new_folder, size: 18),
+            label: Text('createDirectory'.tr()),
+          ),
+        ],
+      ],
     );
   }
 
@@ -2061,6 +2169,29 @@ class FileListView extends HookConsumerWidget {
       ),
     );
     return switch (currentViewMode.value) {
+      // Grid mode
+      FileListViewMode.grid => _buildDriveGridSliver(
+        context: context,
+        ref: ref,
+        items: items,
+        footer: footer,
+        isSelectionMode: isSelectionMode.value,
+        selectedIds: selectedFileIds.value,
+        onTapFile: (file) {
+          if (isSelectionMode.value) {
+            toggleSelection(selectedFileIds, file);
+            return;
+          }
+          onOpenFile(file);
+        },
+        onLongPressFile: (file) {
+          if (!isSelectionMode.value) {
+            isSelectionMode.value = true;
+          }
+          toggleSelection(selectedFileIds, file);
+        },
+        onInspect: onInspectFile,
+      ),
       // Waterfall mode
       FileListViewMode.waterfall => SliverMasonryGrid(
         gridDelegate: SliverSimpleGridDelegateWithMaxCrossAxisExtent(
@@ -2697,34 +2828,37 @@ class FileListView extends HookConsumerWidget {
     );
   }
 
-  Widget _buildEmptyUnindexedFilesHint(WidgetRef ref) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Symbols.inventory_2, size: 64, color: Colors.grey),
-          const Gap(16),
-          Text(
-            'thisDirectoryIsEmpty',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(ref.context).textTheme.bodyLarge?.color,
+  Widget _buildEmptyUnindexedFilesHint(
+    WidgetRef ref,
+    ValueNotifier<DriveFileFilters> filters,
+  ) {
+    final hasQuery = (query.value?.trim() ?? '').isNotEmpty;
+    final hasFilters = filters.value.hasActiveFilters;
+    return _DriveEmptyState(
+      icon: hasQuery
+          ? Symbols.search
+          : hasFilters
+          ? Symbols.filter_list
+          : Symbols.inventory_2,
+      title: 'thisDirectoryIsEmpty'.tr(),
+      body: 'emptyDirectoryHint'.tr(),
+      actions: [
+        if (hasQuery)
+          OutlinedButton.icon(
+            onPressed: () => query.value = null,
+            icon: const Icon(Symbols.close, size: 18),
+            label: Text('clearSearch'.tr()),
+          )
+        else if (hasFilters)
+          OutlinedButton.icon(
+            onPressed: () => filters.value = DriveFileFilters(
+              order: filters.value.order,
+              orderDesc: filters.value.orderDesc,
             ),
-          ).tr(),
-          const Gap(8),
-          Text(
-            'emptyDirectoryHint',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Theme.of(
-                ref.context,
-              ).textTheme.bodyMedium?.color?.withOpacity(0.7),
-            ),
-          ).tr(),
-        ],
-      ),
+            icon: const Icon(Symbols.filter_list_off, size: 18),
+            label: Text('clearFilters'.tr()),
+          ),
+      ],
     );
   }
 
@@ -3144,10 +3278,25 @@ class _DriveColumnPane extends HookConsumerWidget {
         if (items.isEmpty) {
           return _DrivePathDropTarget(
             onAccept: onMoveToColumnPath,
-            child: _ColumnEmptyState(
-              isRoot: query.path == '/',
-              onPickAndUpload: onPickAndUpload,
-              onShowCreateFolder: onShowCreateFolder,
+            child: _DriveEmptyState(
+              icon: Symbols.folder_open,
+              title: 'thisDirectoryIsEmpty'.tr(),
+              body: 'emptyDirectoryHint'.tr(),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              actions: query.path == '/'
+                  ? [
+                      FilledButton.tonalIcon(
+                        onPressed: onPickAndUpload,
+                        icon: const Icon(Symbols.upload_file, size: 18),
+                        label: Text('uploadFiles'.tr()),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: onShowCreateFolder,
+                        icon: const Icon(Symbols.create_new_folder, size: 18),
+                        label: Text('createDirectory'.tr()),
+                      ),
+                    ]
+                  : const [],
             ),
           );
         }
@@ -3261,65 +3410,68 @@ bool _setEquals(Set<String> a, Set<String> b) {
   return a.containsAll(b);
 }
 
-class _ColumnEmptyState extends StatelessWidget {
-  final bool isRoot;
-  final VoidCallback onPickAndUpload;
-  final VoidCallback onShowCreateFolder;
+class _DriveEmptyState extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String body;
+  final List<Widget> actions;
+  final EdgeInsetsGeometry padding;
 
-  const _ColumnEmptyState({
-    required this.isRoot,
-    required this.onPickAndUpload,
-    required this.onShowCreateFolder,
+  const _DriveEmptyState({
+    required this.icon,
+    required this.title,
+    required this.body,
+    this.actions = const [],
+    this.padding = const EdgeInsets.symmetric(horizontal: 24, vertical: 44),
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        padding: padding,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Symbols.folder_off,
-              size: 40,
-              color: theme.colorScheme.onSurfaceVariant.withOpacity(0.55),
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, size: 22, color: scheme.onSurfaceVariant),
             ),
             const Gap(12),
             Text(
-              'thisDirectoryIsEmpty'.tr(),
+              title,
               textAlign: TextAlign.center,
-              style: theme.textTheme.titleSmall?.copyWith(
+              style: textTheme.labelMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const Gap(6),
-            Text(
-              'emptyDirectoryHint'.tr(),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            const Gap(4),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: Text(
+                body,
+                textAlign: TextAlign.center,
+                style: textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.85),
+                  height: 1.4,
+                ),
               ),
             ),
-            if (isRoot) ...[
+            if (actions.isNotEmpty) ...[
               const Gap(16),
               Wrap(
                 alignment: WrapAlignment.center,
                 spacing: 8,
                 runSpacing: 8,
-                children: [
-                  FilledButton.tonalIcon(
-                    onPressed: onPickAndUpload,
-                    icon: const Icon(Symbols.upload_file, size: 18),
-                    label: Text('uploadFiles'.tr()),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: onShowCreateFolder,
-                    icon: const Icon(Symbols.create_new_folder, size: 18),
-                    label: Text('createDirectory'.tr()),
-                  ),
-                ],
+                children: actions,
               ),
             ],
           ],
@@ -3827,62 +3979,41 @@ class _FolderSelectorListNotifier
   @override
   Future<List<FileListItem>> fetch() async {
     final driveApi = ref.read(solarNetworkClientProvider).drive;
+    final cache = ref.read(driveFolderPathCacheProvider);
+    final workspaceId = ref.read(activeDriveWorkspaceIdProvider);
 
-    final resolution = await _resolveParentIdForPath(driveApi);
+    final resolution = await resolveDriveParentId(
+      driveApi,
+      path: _currentPath,
+      workspaceId: workspaceId,
+      cache: cache,
+    );
     if (!resolution.found) return const [];
 
     final PaginatedResult<SnCloudFile> result;
     if (resolution.parentId == null) {
-      result = await driveApi.listRootChildren(isFolder: true);
+      result = await driveApi.listRootChildren(
+        isFolder: true,
+        workspaceId: workspaceId,
+      );
     } else {
       result = await driveApi.listFolderChildren(
         resolution.parentId!,
         isFolder: true,
+        workspaceId: workspaceId,
       );
     }
 
+    cache.rememberChildren(
+      parentPath: _currentPath,
+      workspaceId: workspaceId,
+      items: result.items,
+    );
     totalCount = result.totalCount;
     return result.items.map((file) {
       if (file.isFolder) return FileListItem.folder(file);
       return FileListItem.file(file);
     }).toList();
-  }
-
-  Future<({bool found, String? parentId})> _resolveParentIdForPath(
-    DriveApi driveApi,
-  ) async {
-    final parts = _currentPath
-        .split('/')
-        .where((part) => part.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) {
-      return (found: true, parentId: null);
-    }
-
-    String? parentId;
-    for (final part in parts) {
-      final PaginatedResult<SnCloudFile> result;
-      if (parentId == null) {
-        result = await driveApi.listRootChildren();
-      } else {
-        result = await driveApi.listFolderChildren(parentId);
-      }
-
-      final matchedFolder = result.items
-          .where((item) => item.isFolder && item.name == part)
-          .firstOrNull;
-
-      if (matchedFolder == null) {
-        return (found: false, parentId: null);
-      }
-
-      parentId = matchedFolder.id;
-      if (parentId.isEmpty) {
-        return (found: false, parentId: null);
-      }
-    }
-
-    return (found: true, parentId: parentId);
   }
 }
 
@@ -4336,6 +4467,219 @@ class _DriveWaterfallInfoOverlay extends StatelessWidget {
                           color: Colors.white.withOpacity(0.78),
                         ),
                       ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Widget _buildDriveGridSliver({
+  required BuildContext context,
+  required WidgetRef ref,
+  required List<FileListItem> items,
+  required Widget footer,
+  required bool isSelectionMode,
+  required Set<String> selectedIds,
+  required void Function(SnCloudFile file) onTapFile,
+  required void Function(SnCloudFile file) onLongPressFile,
+  required void Function(SnCloudFile file) onInspect,
+}) {
+  final serverUrl = ref.watch(serverUrlProvider);
+  final workspaceId = ref.watch(activeDriveWorkspaceIdProvider);
+
+  return SliverMainAxisGroup(
+    slivers: [
+      SliverGrid(
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 200,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 0.94,
+        ),
+        delegate: SliverChildBuilderDelegate((context, index) {
+          final file = items[index].map(
+            file: (f) => f.file,
+            folder: (f) => f.file,
+            unindexedFile: (f) => f.file,
+          );
+          return _DriveGridCard(
+            file: file,
+            serverUrl: serverUrl,
+            workspaceId: workspaceId,
+            isSelectionMode: isSelectionMode,
+            isSelected: selectedIds.contains(file.id),
+            onTap: () => onTapFile(file),
+            onLongPress: () => onLongPressFile(file),
+            onSecondaryTap: () => onInspect(file),
+          );
+        }, childCount: items.length),
+      ),
+      SliverToBoxAdapter(child: footer),
+    ],
+  );
+}
+
+class _DriveGridCard extends StatelessWidget {
+  final SnCloudFile file;
+  final String serverUrl;
+  final String? workspaceId;
+  final bool isSelectionMode;
+  final bool isSelected;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+  final VoidCallback onSecondaryTap;
+
+  const _DriveGridCard({
+    required this.file,
+    required this.serverUrl,
+    required this.workspaceId,
+    required this.isSelectionMode,
+    required this.isSelected,
+    required this.onTap,
+    required this.onLongPress,
+    required this.onSecondaryTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final isImage = !file.isFolder && file.mimeType.startsWith('image/');
+    final isPublic = file.permissionStatus?.visibility == 'public';
+    final subline = file.isFolder
+        ? '${file.childrenCount} ${file.childrenCount == 1 ? 'item'.tr() : 'items'.tr()}'
+        : formatFileSize(file.size);
+
+    return Material(
+      color: isSelected
+          ? scheme.primaryContainer.withValues(alpha: 0.55)
+          : scheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        onSecondaryTap: onSecondaryTap,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHighest.withValues(
+                        alpha: 0.55,
+                      ),
+                    ),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (isImage)
+                          UniversalImage(
+                            uri: cloudFileUrl(
+                              serverUrl: serverUrl,
+                              id: file.id,
+                              storageUrl: file.storageUrl,
+                              workspaceId: workspaceId,
+                            ),
+                            fit: BoxFit.cover,
+                          )
+                        else
+                          Center(
+                            child: file.isFolder
+                                ? Icon(
+                                    Symbols.folder,
+                                    size: 36,
+                                    color: scheme.primary,
+                                  )
+                                : getFileIcon(file, size: 36),
+                          ),
+                        if (isSelectionMode)
+                          Positioned(
+                            top: 6,
+                            left: 6,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? scheme.primary
+                                    : scheme.surface.withValues(alpha: 0.85),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? scheme.primary
+                                      : scheme.outlineVariant,
+                                ),
+                              ),
+                              child: SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: isSelected
+                                    ? Icon(
+                                        Symbols.check,
+                                        size: 14,
+                                        color: scheme.onPrimary,
+                                      )
+                                    : null,
+                              ),
+                            ),
+                          ),
+                        if (isPublic)
+                          Positioned(
+                            top: 6,
+                            right: 6,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: scheme.surface.withValues(alpha: 0.85),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(3),
+                                child: Icon(
+                                  Symbols.public,
+                                  size: 13,
+                                  color: scheme.primary,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const Gap(8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      file.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const Gap(2),
+                    Text(
+                      subline,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 11,
+                      ),
+                    ),
                   ],
                 ),
               ),

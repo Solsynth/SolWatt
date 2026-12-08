@@ -105,51 +105,145 @@ class DriveBrowserPathKey {
   );
 }
 
+String normalizeDrivePath(String path) {
+  final parts = path.split('/').where((part) => part.isNotEmpty).toList();
+  if (parts.isEmpty) return '/';
+  return '/${parts.join('/')}';
+}
+
+/// Session-scoped cache mapping `(workspaceId, poolId, normalizedPath)` to
+/// resolved folder IDs. Populated as folders are listed or resolved, and
+/// cleared on drive mutations via [invalidateIndexedDriveViews].
+class DriveFolderPathCache {
+  final Map<String, String> _ids = {};
+
+  String _key(String? workspaceId, String? poolId, String normalizedPath) =>
+      '${workspaceId ?? ''}\u0000${poolId ?? ''}\u0000$normalizedPath';
+
+  String? get(String? workspaceId, String? poolId, String path) {
+    final normalized = normalizeDrivePath(path);
+    if (normalized == '/') return null;
+    return _ids[_key(workspaceId, poolId, normalized)];
+  }
+
+  void put(String? workspaceId, String? poolId, String path, String folderId) {
+    if (folderId.isEmpty) return;
+    final normalized = normalizeDrivePath(path);
+    if (normalized == '/') return;
+    _ids[_key(workspaceId, poolId, normalized)] = folderId;
+  }
+
+  void rememberChildren({
+    required String parentPath,
+    String? workspaceId,
+    String? poolId,
+    required Iterable<SnCloudFile> items,
+  }) {
+    final base = normalizeDrivePath(parentPath);
+    for (final item in items) {
+      if (!item.isFolder || item.id.isEmpty || item.name.isEmpty) continue;
+      final childPath = base == '/' ? '/${item.name}' : '$base/${item.name}';
+      put(workspaceId, poolId, childPath, item.id);
+    }
+  }
+
+  void clear() => _ids.clear();
+}
+
+final driveFolderPathCacheProvider = Provider<DriveFolderPathCache>(
+  (ref) => DriveFolderPathCache(),
+);
+
+/// Resolves [path] to its folder ID, starting from the deepest cached prefix
+/// in [cache] and recording each resolved segment along the way.
+Future<({bool found, String? parentId})> resolveDriveParentId(
+  DriveApi driveApi, {
+  required String path,
+  String? poolId,
+  String? workspaceId,
+  DriveFolderPathCache? cache,
+}) async {
+  final parts = path.split('/').where((part) => part.isNotEmpty).toList();
+  if (parts.isEmpty) {
+    return (found: true, parentId: null);
+  }
+
+  String? parentId;
+  var startIndex = 0;
+
+  if (cache != null) {
+    for (var i = parts.length; i >= 1; i--) {
+      final prefixPath = '/${parts.sublist(0, i).join('/')}';
+      final cachedId = cache.get(workspaceId, poolId, prefixPath);
+      if (cachedId != null) {
+        parentId = cachedId;
+        startIndex = i;
+        break;
+      }
+    }
+  }
+
+  var currentPath = startIndex == 0
+      ? ''
+      : '/${parts.sublist(0, startIndex).join('/')}';
+
+  for (var i = startIndex; i < parts.length; i++) {
+    final part = parts[i];
+    final PaginatedResult<SnCloudFile> result;
+    if (parentId == null) {
+      result = await driveApi.listRootChildren(
+        poolId: poolId,
+        workspaceId: workspaceId,
+        name: part,
+        isFolder: true,
+        take: 20,
+        orderDesc: false,
+      );
+    } else {
+      result = await driveApi.listFolderChildren(
+        parentId,
+        poolId: poolId,
+        workspaceId: workspaceId,
+        name: part,
+        isFolder: true,
+        take: 20,
+        orderDesc: false,
+      );
+    }
+
+    final matchedFolder = result.items
+        .where((item) => item.isFolder)
+        .where((item) => item.name.toLowerCase() == part.toLowerCase())
+        .firstOrNull;
+    if (matchedFolder == null || matchedFolder.id.isEmpty) {
+      return (found: false, parentId: null);
+    }
+
+    parentId = matchedFolder.id;
+    currentPath = '$currentPath/$part';
+    cache?.put(workspaceId, poolId, currentPath, parentId);
+  }
+
+  return (found: true, parentId: parentId);
+}
+
 /// Lists folder children for a drive path (used by column browser columns).
 final driveBrowserPathProvider = FutureProvider.autoDispose
     .family<List<SnCloudFile>, DriveBrowserPathKey>((ref, key) async {
       final driveApi = ref.read(solarNetworkClientProvider).drive;
+      final cache = ref.read(driveFolderPathCacheProvider);
 
-      final parts = key.path
-          .split('/')
-          .where((part) => part.isNotEmpty)
-          .toList();
-
-      String? parentId;
-      for (final part in parts) {
-        // Resolve by exact folder name — do not scan a single page of mixed
-        // files (which misses folders beyond the first page).
-        final PaginatedResult<SnCloudFile> result;
-        if (parentId == null) {
-          result = await driveApi.listRootChildren(
-            poolId: key.poolId,
-            workspaceId: key.workspaceId,
-            name: part,
-            isFolder: true,
-            take: 20,
-            orderDesc: false,
-          );
-        } else {
-          result = await driveApi.listFolderChildren(
-            parentId,
-            poolId: key.poolId,
-            workspaceId: key.workspaceId,
-            name: part,
-            isFolder: true,
-            take: 20,
-            orderDesc: false,
-          );
-        }
-
-        final matchedFolder = result.items
-            .where((item) => item.isFolder)
-            .where((item) => item.name.toLowerCase() == part.toLowerCase())
-            .firstOrNull;
-        if (matchedFolder == null || matchedFolder.id.isEmpty) {
-          return const [];
-        }
-        parentId = matchedFolder.id;
+      final resolution = await resolveDriveParentId(
+        driveApi,
+        path: key.path,
+        poolId: key.poolId,
+        workspaceId: key.workspaceId,
+        cache: cache,
+      );
+      if (!resolution.found) {
+        return const [];
       }
+      final parentId = resolution.parentId;
 
       // Column pages still load a generous first window; epoch bumps re-fetch.
       const columnTake = 200;
@@ -184,6 +278,12 @@ final driveBrowserPathProvider = FutureProvider.autoDispose
           take: columnTake,
         );
       }
+      cache.rememberChildren(
+        parentPath: key.path,
+        workspaceId: key.workspaceId,
+        poolId: key.poolId,
+        items: result.items,
+      );
       return result.items;
     });
 
@@ -193,6 +293,7 @@ void bumpDriveBrowserEpoch(WidgetRef ref, String tabId) {
 
 /// Invalidates the indexed file list and column-browser caches for a tab.
 void invalidateIndexedDriveViews(WidgetRef ref, String tabId) {
+  ref.read(driveFolderPathCacheProvider).clear();
   ref.invalidate(indexedCloudFileListFamilyProvider(tabId));
   bumpDriveBrowserEpoch(ref, tabId);
 }
@@ -332,8 +433,15 @@ class IndexedCloudFileListNotifier
   @override
   Future<List<FileListItem>> fetch() async {
     final driveApi = ref.read(solarNetworkClientProvider).drive;
+    final cache = ref.read(driveFolderPathCacheProvider);
 
-    final resolution = await _resolveParentIdForPath(driveApi);
+    final resolution = await resolveDriveParentId(
+      driveApi,
+      path: _currentPath,
+      poolId: _poolId,
+      workspaceId: _workspaceId,
+      cache: cache,
+    );
     if (!resolution.found) {
       totalCount = 0;
       return const [];
@@ -373,6 +481,12 @@ class IndexedCloudFileListNotifier
       );
     }
 
+    cache.rememberChildren(
+      parentPath: _currentPath,
+      workspaceId: _workspaceId,
+      poolId: _poolId,
+      items: result.items,
+    );
     totalCount = result.totalCount;
     return result.items.map(_toFileListItem).toList();
   }
@@ -382,58 +496,6 @@ class IndexedCloudFileListNotifier
       return FileListItem.folder(file);
     }
     return FileListItem.file(file);
-  }
-
-  /// Resolve each path segment by exact folder name lookup (avoids missing
-  /// folders that fall outside the default list page of 50 items).
-  Future<({bool found, String? parentId})> _resolveParentIdForPath(
-    DriveApi driveApi,
-  ) async {
-    final parts = _currentPath
-        .split('/')
-        .where((part) => part.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) {
-      return (found: true, parentId: null);
-    }
-
-    String? parentId;
-    for (final part in parts) {
-      final PaginatedResult<SnCloudFile> result;
-      if (parentId == null) {
-        result = await driveApi.listRootChildren(
-          poolId: _poolId,
-          name: part,
-          isFolder: true,
-          take: 20,
-          orderDesc: false,
-          workspaceId: _workspaceId,
-        );
-      } else {
-        result = await driveApi.listFolderChildren(
-          parentId,
-          poolId: _poolId,
-          name: part,
-          isFolder: true,
-          take: 20,
-          orderDesc: false,
-          workspaceId: _workspaceId,
-        );
-      }
-
-      final matchedFolder = result.items
-          .where((item) => item.isFolder)
-          .where((item) => item.name.toLowerCase() == part.toLowerCase())
-          .firstOrNull;
-
-      if (matchedFolder == null || matchedFolder.id.isEmpty) {
-        return (found: false, parentId: null);
-      }
-
-      parentId = matchedFolder.id;
-    }
-
-    return (found: true, parentId: parentId);
   }
 }
 
