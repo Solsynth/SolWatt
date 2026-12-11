@@ -41,7 +41,7 @@ dependencies:
       # by path inside that checkout, so a floating HEAD resolves one package
       # from two sources ("at HEAD" vs "at <commit>") and version solving fails.
       # Bump all five refs together.
-      ref: 04d1fbfb12e6473da68db1023395a588c03731fc
+      ref: 37d08d89ed7badb44d4d20cb50c0852ba663d68e
   # The island_ui_foundation window frame renders with this Material fork's
   # widgets; theme it directly so the titlebar follows the app theme.
   material_ui: ^1.13.0
@@ -68,12 +68,12 @@ dependencies:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/solar_network_sdk
-      ref: 04d1fbfb12e6473da68db1023395a588c03731fc
+      ref: 37d08d89ed7badb44d4d20cb50c0852ba663d68e
   solar_network_foundation:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/solar_network_foundation
-      ref: 04d1fbfb12e6473da68db1023395a588c03731fc
+      ref: 37d08d89ed7badb44d4d20cb50c0852ba663d68e
   # The block editor for page bodies and written mail. Solar Network's fork of
   # AppFlowy 6.2, branded Island Editor (fixed content loss, Solar-aware
   # markdown, `Island*` public symbols); pages and mail share it so both
@@ -82,7 +82,7 @@ dependencies:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/island_editor
-      ref: 04d1fbfb12e6473da68db1023395a588c03731fc
+      ref: 37d08d89ed7badb44d4d20cb50c0852ba663d68e
   # Release update checks against the Solsynth Express distribution service
   # (the same package Solian wires): channel lookup, update check and the
   # release sheet with the per-platform installer.
@@ -90,7 +90,7 @@ dependencies:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/solsynth_express
-      ref: 04d1fbfb12e6473da68db1023395a588c03731fc
+      ref: 37d08d89ed7badb44d4d20cb50c0852ba663d68e
   file_picker: ^13.6.1
   http_parser: ^4.1.3
   # Mail bodies arrive as HTML. The dark-mode contrast pass rewrites inline
@@ -129,11 +129,11 @@ dependencies:
   desktop_drop: ^0.8.4
   dismissible_page: ^2.1.1
   flutter_blurhash: ^0.9.1
-  flutter_cache_manager: ^3.5.0
+  flutter_cache_manager: ^3.6.0
   flutter_image_compress: ^2.5.1
   flutter_riverpod: ^3.5.0
   flutter_staggered_grid_view: ^0.7.0
-  flutter_svg: ^2.4.0
+  flutter_svg: ^2.5.1
   gap: ^3.1.0
   gal: ^3.0.1
   image: ^4.13.1
@@ -171,9 +171,9 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
-  build_runner: ^2.16.1
-  auto_route_generator: ^10.6.0
-  freezed: ^4.0.1
+  build_runner: ^2.16.2
+  auto_route_generator: ^10.7.0
+  freezed: ^4.0.3
   flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
