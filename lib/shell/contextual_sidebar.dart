@@ -69,13 +69,13 @@ class ContextualSidebar extends ConsumerWidget {
             const _MailAccountSwitcherHeader(),
           Expanded(
             child: SingleChildScrollView(
-              // The column is a panel, not a bare list: it keeps a real gutter
-              // from its own edge so rows never sit flush against the rail's
-              // rounded corner.
+              // The column is a panel, not a bare list: tonal islands sit
+              // inside a uniform gutter so rows never sit flush against the
+              // rail's rounded corner and regions separate by tone alone.
               padding: const EdgeInsets.fromLTRB(
-                SolSpace.md,
                 SolSpace.sm,
-                SolSpace.md,
+                SolSpace.sm,
+                SolSpace.sm,
                 SolSpace.sm,
               ),
               child: Column(
@@ -92,9 +92,7 @@ class ContextualSidebar extends ConsumerWidget {
                       }
                     },
                   ),
-                  SizedBox(
-                    height: favorites.isEmpty ? SolSpace.sm : SolSpace.md,
-                  ),
+                  const SizedBox(height: SolSpace.md),
                   _SectionLabel(
                     label:
                         activeLens == WorkspaceLens.profile ||
@@ -137,26 +135,31 @@ class ContextualSidebar extends ConsumerWidget {
           ('spam', 'folderSpam'.tr(), Symbols.report_rounded),
           ('trash', 'folderTrash'.tr(), Symbols.delete_rounded),
         ];
-        return Column(
-          children: [
-            for (final (id, label, icon) in folders)
-              WorkspaceListRow(
-                compact: true,
-                selected: selectedFolder == id,
-                leading: Icon(icon, size: 16),
-                title: Text(label),
-                onTap: () {
-                  ref.read(selectedFolderProvider.notifier).select(id);
-                  onCloseDrawer?.call();
-                },
-              ),
-          ],
+        return _SidebarIsland(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (id, label, icon) in folders)
+                WorkspaceListRow(
+                  compact: true,
+                  selected: selectedFolder == id,
+                  leading: Icon(icon, size: 16),
+                  title: Text(label),
+                  onTap: () {
+                    ref.read(selectedFolderProvider.notifier).select(id);
+                    onCloseDrawer?.call();
+                  },
+                ),
+            ],
+          ),
         );
 
       case WorkspaceLens.todo:
-        return _IdeaskTree(
-          onOpenEntity: onOpenEntity,
-          onCloseDrawer: onCloseDrawer,
+        return _SidebarIsland(
+          child: _IdeaskTree(
+            onOpenEntity: onOpenEntity,
+            onCloseDrawer: onCloseDrawer,
+          ),
         );
       case WorkspaceLens.drive:
         final recentDriveFiles = ref
@@ -166,41 +169,51 @@ class ContextualSidebar extends ConsumerWidget {
             .toList(growable: false);
         final driveMode = ref.watch(driveBrowseModeProvider);
         return Column(
-          crossAxisAlignment: .stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Saving a mail attachment into Drive is a drop, so the drop
             // target is the row itself.
-            _DriveDropRow(
-              label: 'allFiles'.tr(),
-              icon: Symbols.folder_rounded,
-              selected: driveMode == FileListMode.normal,
-              onTap: () {
-                ref
-                    .read(driveBrowseModeProvider.notifier)
-                    .select(FileListMode.normal);
-                // "All files" is the cloud pane's root, so a tap from a nested
-                // folder brings the browser back to it.
-                ref.read(driveRootRequestProvider.notifier).request();
-                onCloseDrawer?.call();
-              },
+            _SidebarIsland(
+              child: _DriveDropRow(
+                label: 'allFiles'.tr(),
+                icon: Symbols.folder_rounded,
+                selected: driveMode == FileListMode.normal,
+                onTap: () {
+                  ref
+                      .read(driveBrowseModeProvider.notifier)
+                      .select(FileListMode.normal);
+                  // "All files" is the cloud pane's root, so a tap from a
+                  // nested folder brings the browser back to it.
+                  ref.read(driveRootRequestProvider.notifier).request();
+                  onCloseDrawer?.call();
+                },
+              ),
             ),
             if (recentDriveFiles.isNotEmpty) ...[
               const SizedBox(height: SolSpace.md),
               _SectionLabel(label: 'recent'.tr().toUpperCase()),
-              for (final item in recentDriveFiles)
-                WorkspaceListRow(
-                  compact: true,
-                  leading: Icon(item.domain.icon, size: 16),
-                  title: Text(item.title),
-                  onTap: () {
-                    onCloseDrawer?.call();
-                    if (onOpenEntity != null) {
-                      onOpenEntity!(item);
-                    } else {
-                      ref.read(peekProvider.notifier).open(item);
-                    }
-                  },
+              const SizedBox(height: SolSpace.xs),
+              _SidebarIsland(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final item in recentDriveFiles)
+                      WorkspaceListRow(
+                        compact: true,
+                        leading: Icon(item.domain.icon, size: 16),
+                        title: Text(item.title),
+                        onTap: () {
+                          onCloseDrawer?.call();
+                          if (onOpenEntity != null) {
+                            onOpenEntity!(item);
+                          } else {
+                            ref.read(peekProvider.notifier).open(item);
+                          }
+                        },
+                      ),
+                  ],
                 ),
+              ),
             ],
           ],
         );
@@ -211,38 +224,54 @@ class ContextualSidebar extends ConsumerWidget {
             if (showIdeask || !isIdeaskDomain(item.domain)) item,
         ];
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final lens in [
-              WorkspaceLens.mail,
-              if (showIdeask) WorkspaceLens.todo,
-              WorkspaceLens.drive,
-            ])
-              WorkspaceListRow(
-                compact: true,
-                leading: Icon(lens.icon, size: 16),
-                title: Text(lens.label),
-                onTap: () {
-                  onSelectLens(lens);
-                  onCloseDrawer?.call();
-                },
+            _SidebarIsland(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final lens in [
+                    WorkspaceLens.mail,
+                    if (showIdeask) WorkspaceLens.todo,
+                    WorkspaceLens.drive,
+                  ])
+                    WorkspaceListRow(
+                      compact: true,
+                      leading: Icon(lens.icon, size: 16),
+                      title: Text(lens.label),
+                      onTap: () {
+                        onSelectLens(lens);
+                        onCloseDrawer?.call();
+                      },
+                    ),
+                ],
               ),
+            ),
             if (recent.isNotEmpty) ...[
               const SizedBox(height: SolSpace.md),
               _SectionLabel(label: 'recent'.tr().toUpperCase()),
-              for (final item in recent.take(5))
-                WorkspaceListRow(
-                  compact: true,
-                  leading: Icon(item.domain.icon, size: 16),
-                  title: Text(item.title),
-                  onTap: () {
-                    onCloseDrawer?.call();
-                    if (onOpenEntity != null) {
-                      onOpenEntity!(item);
-                    } else {
-                      ref.read(peekProvider.notifier).open(item);
-                    }
-                  },
+              const SizedBox(height: SolSpace.xs),
+              _SidebarIsland(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final item in recent.take(5))
+                      WorkspaceListRow(
+                        compact: true,
+                        leading: Icon(item.domain.icon, size: 16),
+                        title: Text(item.title),
+                        onTap: () {
+                          onCloseDrawer?.call();
+                          if (onOpenEntity != null) {
+                            onOpenEntity!(item);
+                          } else {
+                            ref.read(peekProvider.notifier).open(item);
+                          }
+                        },
+                      ),
+                  ],
                 ),
+              ),
             ],
           ],
         );
@@ -250,10 +279,41 @@ class ContextualSidebar extends ConsumerWidget {
   }
 }
 
-/// The Drive lens' control dock, pinned below the scrolling column: the pane
-/// switch on top, then the storage meter. The meter is the drive's usage
-/// sheet trigger, so the exact figures stay one tap from the column without
-/// growing it into a dashboard.
+/// A single tonal island inside the sidebar.
+///
+/// Follows Island UI: groups related rows onto a deeper sheet
+/// (`surfaceContainer`) over the sidebar's `surfaceContainerLow` ground with
+/// rounded corners, zero elevation, and no border or divider rules.
+class _SidebarIsland extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  const _SidebarIsland({
+    required this.child,
+    this.padding = const EdgeInsets.all(SolSpace.xs),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainer,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.transparent,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SolRadius.md),
+      ),
+      child: Padding(padding: padding, child: child),
+    );
+  }
+}
+
+/// The Drive lens' control dock, pinned below the scrolling column as its own
+/// tonal island: the pane switch on top, then the storage meter. The meter is
+/// the drive's usage sheet trigger, so the exact figures stay one tap from the
+/// column without growing it into a dashboard.
 class _DriveDock extends ConsumerWidget {
   final VoidCallback? onCloseDrawer;
 
@@ -261,21 +321,18 @@ class _DriveDock extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
     final mode = ref.watch(driveBrowseModeProvider);
     final storage = ref.watch(driveStorageUsageProvider).value;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.55)),
-        ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        SolSpace.sm,
+        SolSpace.xs,
+        SolSpace.sm,
+        SolSpace.sm,
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: SolSpace.md,
-          vertical: SolSpace.sm,
-        ),
+      child: _SidebarIsland(
+        padding: const EdgeInsets.all(SolSpace.sm),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -288,9 +345,9 @@ class _DriveDock extends ConsumerWidget {
               },
             ),
             if (storage != null) ...[
-              const SizedBox(height: SolSpace.md),
+              const SizedBox(height: SolSpace.sm),
               InkWell(
-                borderRadius: BorderRadius.circular(SolRadius.xs),
+                borderRadius: BorderRadius.circular(SolRadius.sm),
                 onTap: () => showDriveUsageSheet(context, storage),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -356,8 +413,8 @@ class _DriveDropRow extends ConsumerWidget {
         return Container(
           decoration: hovered
               ? BoxDecoration(
-                  color: scheme.primaryContainer.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(SolRadius.xs),
+                  color: scheme.primaryContainer.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(SolRadius.sm),
                 )
               : null,
           child: row,
@@ -377,8 +434,8 @@ class _SectionLabel extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: SolSpace.xs,
-        vertical: SolSpace.xs,
+        horizontal: SolSpace.sm,
+        vertical: SolSpace.xxs,
       ),
       child: Text(
         label,
@@ -392,8 +449,8 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
-/// 48px top account switcher for the Mail sidebar, aligned with the 48px
-/// toolbar in the mail list. Holds mailbox switching and `+ 添加邮箱`.
+/// Top tonal island account switcher for the Mail sidebar. Holds mailbox
+/// switching and `+ 添加邮箱` with no divider or hairline rule below it.
 class _MailAccountSwitcherHeader extends ConsumerWidget {
   const _MailAccountSwitcherHeader();
 
@@ -407,194 +464,207 @@ class _MailAccountSwitcherHeader extends ConsumerWidget {
     final mailHost = ref.watch(mailHostProvider).value;
     final selectedId = ref.watch(selectedMailboxIdProvider);
 
-    final border = Border(
-      bottom: BorderSide(
-        color: scheme.outlineVariant.withValues(alpha: 0.45),
-        width: 1,
+    Widget mailBadge({required IconData icon, required Color color}) {
+      return Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(SolRadius.xs),
+        ),
+        child: Icon(icon, size: 15, color: color),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        SolSpace.sm,
+        SolSpace.sm,
+        SolSpace.sm,
+        SolSpace.xs,
       ),
-    );
-
-    return Container(
-      height: 48,
-      decoration: BoxDecoration(border: border),
-      padding: const EdgeInsets.symmetric(horizontal: SolSpace.sm),
-      child: mailboxesAsync.when(
-        loading: () => Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: SolSpace.xs,
-            vertical: 6,
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Symbols.mail_rounded,
-                size: 16,
-                color: scheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: SolSpace.xs),
-              Expanded(
-                child: Text(
-                  'mailbox'.tr(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              const SizedBox(width: SolSpace.xs),
-              Icon(
-                Symbols.expand_more,
-                size: 18,
-                color: scheme.onSurfaceVariant,
-              ),
-            ],
-          ),
-        ),
-        error: (_, _) => InkWell(
-          borderRadius: BorderRadius.circular(SolRadius.sm),
-          onTap: () => ref.invalidate(mailboxesProvider),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: SolSpace.xs,
-              vertical: 6,
-            ),
-            child: Row(
-              children: [
-                Icon(Symbols.refresh, size: 16, color: scheme.error),
-                const SizedBox(width: SolSpace.xs),
-                Expanded(
-                  child: Text(
-                    'retry'.tr(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.labelLarge?.copyWith(color: scheme.error),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        data: (items) {
-          if (items.isEmpty) {
-            return InkWell(
-              borderRadius: BorderRadius.circular(SolRadius.sm),
-              onTap: () => createMailboxAction(context, ref),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: SolSpace.xs,
-                  vertical: 6,
-                ),
-                child: Row(
-                  children: [
-                    Icon(Symbols.add, size: 16, color: scheme.primary),
-                    const SizedBox(width: SolSpace.xs),
-                    Expanded(
-                      child: Text(
-                        'addMailbox'.tr(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.labelLarge?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          final current =
-              items.where((m) => m.id == selectedId).firstOrNull ??
-              items.firstWhere((m) => m.isDefault, orElse: () => items.first);
-          final label = current.fullAddress(mailHost);
-
-          return PopupMenuButton<String>(
-            tooltip: label,
-            offset: const Offset(0, 44),
-            onSelected: (value) {
-              if (value == _addMailboxValue) {
-                createMailboxAction(context, ref);
-              } else {
-                ref.read(selectedMailboxIdProvider.notifier).select(value);
-              }
-            },
-            itemBuilder: (context) => [
-              for (final mailbox in items)
-                PopupMenuItem<String>(
-                  value: mailbox.id,
-                  child: Row(
-                    children: [
-                      Icon(
-                        mailbox.id == current.id
-                            ? Symbols.check
-                            : Symbols.mail_rounded,
-                        size: 16,
-                        color: mailbox.id == current.id
-                            ? scheme.primary
-                            : scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: SolSpace.sm),
-                      Expanded(
-                        child: Text(
-                          mailbox.fullAddress(mailHost),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontWeight: mailbox.id == current.id
-                                ? FontWeight.w600
-                                : FontWeight.normal,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              const PopupMenuDivider(),
-              PopupMenuItem<String>(
-                value: _addMailboxValue,
-                child: Row(
-                  children: [
-                    Icon(Symbols.add, size: 16, color: scheme.primary),
-                    const SizedBox(width: SolSpace.sm),
-                    Text(
-                      'addMailbox'.tr(),
-                      style: TextStyle(color: scheme.primary),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: SolSpace.xs,
-                vertical: 6,
-              ),
+      child: _SidebarIsland(
+        padding: EdgeInsets.zero,
+        child: SizedBox(
+          height: 44,
+          child: mailboxesAsync.when(
+            loading: () => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: SolSpace.sm),
               child: Row(
                 children: [
+                  mailBadge(
+                    icon: Symbols.mail_rounded,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: SolSpace.sm),
                   Expanded(
                     child: Text(
-                      label,
+                      'mailbox'.tr(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: text.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ),
                   const SizedBox(width: SolSpace.xs),
                   Icon(
-                    Symbols.expand_more,
+                    Symbols.unfold_more_rounded,
                     size: 18,
                     color: scheme.onSurfaceVariant,
                   ),
                 ],
               ),
             ),
-          );
-        },
+            error: (_, _) => InkWell(
+              borderRadius: BorderRadius.circular(SolRadius.md),
+              onTap: () => ref.invalidate(mailboxesProvider),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: SolSpace.sm),
+                child: Row(
+                  children: [
+                    mailBadge(icon: Symbols.refresh, color: scheme.error),
+                    const SizedBox(width: SolSpace.sm),
+                    Expanded(
+                      child: Text(
+                        'retry'.tr(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelLarge?.copyWith(color: scheme.error),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            data: (items) {
+              if (items.isEmpty) {
+                return InkWell(
+                  borderRadius: BorderRadius.circular(SolRadius.md),
+                  onTap: () => createMailboxAction(context, ref),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SolSpace.sm,
+                    ),
+                    child: Row(
+                      children: [
+                        mailBadge(icon: Symbols.add, color: scheme.primary),
+                        const SizedBox(width: SolSpace.sm),
+                        Expanded(
+                          child: Text(
+                            'addMailbox'.tr(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.labelLarge?.copyWith(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              final current =
+                  items.where((m) => m.id == selectedId).firstOrNull ??
+                  items.firstWhere(
+                    (m) => m.isDefault,
+                    orElse: () => items.first,
+                  );
+              final label = current.fullAddress(mailHost);
+
+              return PopupMenuButton<String>(
+                tooltip: label,
+                offset: const Offset(0, 48),
+                onSelected: (value) {
+                  if (value == _addMailboxValue) {
+                    createMailboxAction(context, ref);
+                  } else {
+                    ref.read(selectedMailboxIdProvider.notifier).select(value);
+                  }
+                },
+                itemBuilder: (context) => [
+                  for (final mailbox in items)
+                    PopupMenuItem<String>(
+                      value: mailbox.id,
+                      child: Row(
+                        children: [
+                          Icon(
+                            mailbox.id == current.id
+                                ? Symbols.check
+                                : Symbols.mail_rounded,
+                            size: 16,
+                            color: mailbox.id == current.id
+                                ? scheme.primary
+                                : scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: SolSpace.sm),
+                          Expanded(
+                            child: Text(
+                              mailbox.fullAddress(mailHost),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: mailbox.id == current.id
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  PopupMenuItem<String>(
+                    value: _addMailboxValue,
+                    child: Row(
+                      children: [
+                        Icon(Symbols.add, size: 16, color: scheme.primary),
+                        const SizedBox(width: SolSpace.sm),
+                        Text(
+                          'addMailbox'.tr(),
+                          style: TextStyle(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: SolSpace.sm),
+                  child: Row(
+                    children: [
+                      mailBadge(
+                        icon: Symbols.mail_rounded,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: SolSpace.sm),
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: SolSpace.xs),
+                      Icon(
+                        Symbols.unfold_more_rounded,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -625,99 +695,116 @@ class _FavoritesSectionState extends ConsumerState<_FavoritesSection> {
     final empty = widget.favorites.isEmpty;
     final expanded = _expandedOverride ?? !empty;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(SolRadius.sm),
-          onTap: () => setState(() => _expandedOverride = !expanded),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: SolSpace.xs,
-              vertical: SolSpace.xs,
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  expanded ? Symbols.arrow_drop_down : Symbols.arrow_right,
-                  size: 16,
-                  color: scheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 2),
-                Text(
-                  'favorites'.tr(),
-                  style: text.labelSmall?.copyWith(
+    return _SidebarIsland(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(SolRadius.sm),
+            onTap: () => setState(() => _expandedOverride = !expanded),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: SolSpace.sm,
+                vertical: 6,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    expanded ? Symbols.arrow_drop_down : Symbols.arrow_right,
+                    size: 16,
                     color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
                   ),
-                ),
-                if (!empty) ...[
-                  const SizedBox(width: SolSpace.xs),
+                  const SizedBox(width: 2),
                   Text(
-                    '${widget.favorites.length}',
+                    'favorites'.tr(),
                     style: text.labelSmall?.copyWith(
                       color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
                     ),
                   ),
-                ],
-                if (empty && !expanded) ...[
-                  const SizedBox(width: SolSpace.xs),
-                  Expanded(
-                    child: Text(
-                      'noFavoritesShort'.tr(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                  if (!empty) ...[
+                    const SizedBox(width: SolSpace.xs),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHigh,
+                        borderRadius: SolRadius.pillRadius,
+                      ),
+                      child: Text(
+                        '${widget.favorites.length}',
+                        style: text.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
+                  if (empty && !expanded) ...[
+                    const SizedBox(width: SolSpace.xs),
+                    Expanded(
+                      child: Text(
+                        'noFavoritesShort'.tr(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant.withValues(
+                            alpha: 0.72,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
-        ),
-        if (expanded) ...[
-          if (empty)
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: SolSpace.xs,
-                vertical: SolSpace.xs,
-              ),
-              child: Text(
-                'noFavoritesShort'.tr(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-            )
-          else
-            for (final item in widget.favorites)
-              WorkspaceListRow(
-                compact: true,
-                leading: Icon(
-                  item.domain.icon,
-                  size: 16,
-                  color: scheme.primary,
+          if (expanded) ...[
+            const SizedBox(height: SolSpace.xxs),
+            if (empty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SolSpace.sm,
+                  vertical: SolSpace.xs,
                 ),
-                title: Text(item.title),
-                subtitle:
-                    item.domain == WorkspaceDomain.drive &&
-                        (item.subtitle?.isNotEmpty ?? false)
-                    ? Text(item.subtitle!)
-                    : null,
-                trailing: IconButton(
-                  icon: const Icon(Symbols.star_rounded, size: 15),
-                  tooltip: 'removeFromFavorites'.tr(),
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => toggleFavoriteEntity(ref, item),
+                child: Text(
+                  'noFavoritesShort'.tr(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
-                onTap: () => widget.onOpenEntity(item),
-              ),
+              )
+            else
+              for (final item in widget.favorites)
+                WorkspaceListRow(
+                  compact: true,
+                  leading: Icon(
+                    item.domain.icon,
+                    size: 16,
+                    color: scheme.primary,
+                  ),
+                  title: Text(item.title),
+                  subtitle:
+                      item.domain == WorkspaceDomain.drive &&
+                          (item.subtitle?.isNotEmpty ?? false)
+                      ? Text(item.subtitle!)
+                      : null,
+                  trailing: IconButton(
+                    icon: const Icon(Symbols.star_rounded, size: 15),
+                    tooltip: 'removeFromFavorites'.tr(),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => toggleFavoriteEntity(ref, item),
+                  ),
+                  onTap: () => widget.onOpenEntity(item),
+                ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

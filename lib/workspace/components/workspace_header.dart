@@ -128,67 +128,82 @@ class WorkspaceListRow extends StatelessWidget {
               ? SolWorkspaceGeometry.desktopRowCompact
               : SolWorkspaceGeometry.desktopRowTwoLine);
 
-    return InkWell(
-      onTap: onTap,
-      onLongPress: onLongPress,
-      borderRadius: BorderRadius.circular(SolRadius.xs),
-      child: Container(
-        constraints: BoxConstraints(minHeight: minHeight),
-        padding: const EdgeInsets.symmetric(
-          horizontal: SolSpace.md,
-          vertical: SolSpace.xs,
-        ),
-        decoration: BoxDecoration(
-          color: selected
-              ? scheme.secondaryContainer.withValues(alpha: 0.65)
-              : null,
-          borderRadius: BorderRadius.circular(SolRadius.xs),
-        ),
-        child: Row(
-          children: [
-            if (leading != null) ...[
-              leading!,
-              const SizedBox(width: SolSpace.md),
-            ],
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  DefaultTextStyle(
-                    style:
-                        Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ) ??
-                        const TextStyle(fontSize: 14),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    child: title,
-                  ),
-                  if (subtitle != null)
+    final radius = BorderRadius.circular(SolRadius.sm);
+    final foreground = selected
+        ? scheme.onSecondaryContainer
+        : scheme.onSurface;
+    final iconColor = selected
+        ? scheme.onSecondaryContainer
+        : scheme.onSurfaceVariant;
+
+    return Material(
+      color: selected ? scheme.secondaryContainer : Colors.transparent,
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        borderRadius: radius,
+        child: Container(
+          constraints: BoxConstraints(minHeight: minHeight),
+          padding: const EdgeInsets.symmetric(
+            horizontal: SolSpace.md,
+            vertical: SolSpace.xs,
+          ),
+          child: Row(
+            children: [
+              if (leading != null) ...[
+                IconTheme.merge(
+                  data: IconThemeData(color: iconColor, fill: selected ? 1 : 0),
+                  child: leading!,
+                ),
+                const SizedBox(width: SolSpace.md),
+              ],
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     DefaultTextStyle(
                       style:
-                          Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
+                          Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: foreground,
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
                           ) ??
-                          TextStyle(
-                            fontSize: 12,
-                            color: scheme.onSurfaceVariant,
-                          ),
+                          TextStyle(fontSize: 14, color: foreground),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      child: subtitle!,
+                      child: title,
                     ),
-                ],
+                    if (subtitle != null)
+                      DefaultTextStyle(
+                        style:
+                            Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: selected
+                                  ? scheme.onSecondaryContainer.withValues(
+                                      alpha: 0.8,
+                                    )
+                                  : scheme.onSurfaceVariant,
+                            ) ??
+                            TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        child: subtitle!,
+                      ),
+                  ],
+                ),
               ),
-            ),
-            if (trailing != null) ...[
-              const SizedBox(width: SolSpace.sm),
-              trailing!,
+              if (trailing != null) ...[
+                const SizedBox(width: SolSpace.sm),
+                trailing!,
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

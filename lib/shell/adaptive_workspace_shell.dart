@@ -483,19 +483,65 @@ class _AdaptiveWorkspaceShellState
                         bottom: false,
                         child: Column(
                           children: [
-                            ListTile(
-                              leading: const Icon(Symbols.search_rounded),
-                              title: Text(
-                                'searchPlaceholder'.tr(),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                SolSpace.sm,
+                                SolSpace.sm,
+                                SolSpace.sm,
+                                SolSpace.xs,
                               ),
-                              onTap: () {
-                                Navigator.of(context).pop();
-                                _openOmnibox();
-                              },
+                              child: Material(
+                                color: scheme.surfaceContainer,
+                                elevation: 0,
+                                surfaceTintColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
+                                clipBehavior: Clip.antiAlias,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    SolRadius.md,
+                                  ),
+                                ),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(
+                                    SolRadius.md,
+                                  ),
+                                  onTap: () {
+                                    Navigator.of(context).pop();
+                                    _openOmnibox();
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: SolSpace.md,
+                                      vertical: SolSpace.md,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Symbols.search_rounded,
+                                          size: 18,
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                        const SizedBox(width: SolSpace.sm),
+                                        Expanded(
+                                          child: Text(
+                                            'searchPlaceholder'.tr(),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodyMedium
+                                                ?.copyWith(
+                                                  color:
+                                                      scheme.onSurfaceVariant,
+                                                ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
-                            const Divider(height: 1),
                             Expanded(
                               child: ContextualSidebar(
                                 activeLens: _activeLens,
@@ -998,7 +1044,9 @@ class _RailIconButton extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(SolRadius.sm),
         onTap: onTap,
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
           width: 40,
           height: 40,
           decoration: BoxDecoration(
@@ -1011,6 +1059,7 @@ class _RailIconButton extends StatelessWidget {
                 Icon(
                   icon,
                   size: 20,
+                  fill: selected ? 1 : 0,
                   color: selected
                       ? scheme.onSecondaryContainer
                       : scheme.onSurfaceVariant,
