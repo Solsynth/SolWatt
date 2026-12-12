@@ -1,4 +1,3 @@
-import 'package:auto_route/auto_route.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -7,7 +6,6 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:solwatt/core/widgets/content/file_viewer_contents.dart';
 import 'package:solwatt/core/config.dart';
 import 'package:solwatt/core/services/time.dart';
-import 'package:solwatt/route.dart';
 import 'package:solwatt/shared/widgets/content/audio.dart';
 import 'package:solwatt/shared/widgets/content/image.dart';
 import 'package:solwatt/core/widgets/content/profile_decoration.dart';
@@ -17,8 +15,10 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:solwatt/core/data_saving_gate.dart';
 import 'package:solwatt/core/network.dart';
+import 'package:solwatt/core/widgets/content/file_detail_window.dart';
 import 'package:solwatt/core/utils/file_icon_utils.dart';
-import 'package:solwatt/drive/widgets/file_list_view.dart' show FileListViewMode;
+import 'package:solwatt/drive/widgets/file_list_view.dart'
+    show FileListViewMode;
 import 'package:solwatt/shared/widgets/layouts/sheet_scaffold.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
@@ -80,10 +80,8 @@ class CloudFileWidget extends HookConsumerWidget {
       fit: fit,
       loadingIndicatorBuilder: _buildCloudImageLoadingIndicator,
     );
-    Widget cloudVideo() => CloudVideoWidget(
-      item: item,
-      workspaceId: workspaceId,
-    );
+    Widget cloudVideo() =>
+        CloudVideoWidget(item: item, workspaceId: workspaceId);
 
     Widget cloudAudio() => UniversalAudio(uri: uri, filename: item.name);
 
@@ -180,7 +178,7 @@ class CloudFileWidget extends HookConsumerWidget {
                       ),
                       onPressed: () {
                         if (item is SnCloudFile) {
-                          context.router.push(FileDetailRoute(id: item.id));
+                          openFileDetail(context, id: item.id);
                         }
                       },
                       padding: EdgeInsets.all(4),
@@ -271,7 +269,7 @@ class CloudFileWidget extends HookConsumerWidget {
                 icon: const Icon(Symbols.info),
                 onPressed: () {
                   if (item is SnCloudFile) {
-                    context.router.push(FileDetailRoute(id: item.id));
+                    openFileDetail(context, id: item.id);
                   }
                 },
               ),
@@ -412,11 +410,7 @@ enum _VideoOverlayDensity {
 class CloudVideoWidget extends HookConsumerWidget {
   final IDisplayableCloudFile item;
   final String? workspaceId;
-  const CloudVideoWidget({
-    super.key,
-    required this.item,
-    this.workspaceId,
-  });
+  const CloudVideoWidget({super.key, required this.item, this.workspaceId});
 
   /// Below this min side: hide all text overlays (play icon only).
   static const double _compactMaxSide = 120;
@@ -515,7 +509,7 @@ class CloudVideoWidget extends HookConsumerWidget {
 
     return GestureDetector(
       onTap: () {
-        context.router.push(FileDetailRoute(id: item.id));
+        openFileDetail(context, id: item.id);
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -1382,9 +1376,7 @@ class FolderContentsSheet extends HookConsumerWidget {
                                     (name: file.name, id: file.id),
                                   ];
                                 }
-                              : () => context.router.push(
-                                  FileDetailRoute(id: file.id),
-                                ),
+                              : () => openFileDetail(context, id: file.id),
                         );
                       },
                     )
@@ -1407,9 +1399,7 @@ class FolderContentsSheet extends HookConsumerWidget {
                                       (name: file.name, id: file.id),
                                     ];
                                   }
-                                : () => context.router.push(
-                                    FileDetailRoute(id: file.id),
-                                  ),
+                                : () => openFileDetail(context, id: file.id),
                           );
                         },
                       ),

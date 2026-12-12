@@ -1,4 +1,3 @@
-import 'package:auto_route/auto_route.dart';
 import 'package:dismissible_page/dismissible_page.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -10,10 +9,12 @@ import 'package:photo_view/photo_view.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 import 'package:solwatt/core/config.dart';
+import 'package:solwatt/core/desktop_multiview.dart';
 import 'package:solwatt/core/utils/file_types.dart';
 import 'package:solwatt/core/widgets/content/cloud_file_actions_sheet.dart';
+import 'package:solwatt/core/widgets/content/cloud_file_lightbox_window.dart';
+import 'package:solwatt/core/widgets/content/file_detail_window.dart';
 import 'package:solwatt/core/widgets/content/file_viewer_contents.dart';
-import 'package:solwatt/route.dart';
 
 /// Opens a Drive file where it reads best.
 ///
@@ -31,17 +32,29 @@ void openCloudFile(
   if (isImageFile(file)) {
     final images = gallery.where(isImageFile).toList(growable: false);
     final index = images.indexWhere((item) => item.id == file.id);
+    final items = index == -1 ? [file] : images;
+    final initialIndex = index == -1 ? 0 : index;
+    // On desktop the gallery gets its own window, so a photo strip can stay
+    // open beside the list it came from.
+    if (multiViewDesktopEnabled && isMultiViewDesktopSupported) {
+      openCloudFileLightboxWindow(
+        items: items,
+        initialIndex: initialIndex,
+        workspaceId: workspaceId,
+      );
+      return;
+    }
     context.pushTransparentRoute(
       CloudFileLightbox(
-        items: index == -1 ? [file] : images,
-        initialIndex: index == -1 ? 0 : index,
+        items: items,
+        initialIndex: initialIndex,
         workspaceId: workspaceId,
       ),
       rootNavigator: true,
     );
     return;
   }
-  context.router.push(FileDetailRoute(id: file.id));
+  openFileDetail(context, id: file.id);
 }
 
 /// Full-screen viewer for image attachments.
@@ -57,6 +70,8 @@ class CloudFileLightbox extends HookConsumerWidget {
     required this.items,
     this.initialIndex = 0,
     this.workspaceId,
+    this.onClose,
+    this.onOpenDetail,
   });
 
   /// Images to show. Entries that are not images are skipped by
@@ -65,12 +80,29 @@ class CloudFileLightbox extends HookConsumerWidget {
   final int initialIndex;
   final String? workspaceId;
 
+  /// Host-provided close behavior. A native window passes a callback that
+  /// closes the window; the route host pops instead.
+  final VoidCallback? onClose;
+
+  /// Optional "open the file page" action. Native windows pass a callback that
+  /// opens the detail window and closes the gallery.
+  final ValueChanged<IDisplayableCloudFile>? onOpenDetail;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final serverUrl = ref.watch(serverUrlProvider);
     final index = useState(initialIndex);
     final showControls = useState(true);
     final zoomed = useState(false);
+
+    void close() {
+      final onCloseCallback = onClose;
+      if (onCloseCallback != null) {
+        onCloseCallback();
+        return;
+      }
+      Navigator.of(context).pop();
+    }
 
     final pageController = useMemoized(
       () => PageController(initialPage: initialIndex),
@@ -116,13 +148,13 @@ class CloudFileLightbox extends HookConsumerWidget {
       background: const DismissiblePageBackground.solid(Colors.black),
       direction: DismissiblePageDismissDirection.down,
       enabled: !zoomed.value,
-      onDismissed: () => Navigator.of(context).pop(),
+      onDismissed: close,
       child: Focus(
         autofocus: true,
         onKeyEvent: (node, event) {
           if (event is! KeyDownEvent) return KeyEventResult.ignored;
           if (event.logicalKey == LogicalKeyboardKey.escape) {
-            Navigator.of(context).pop();
+            close();
           } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
             goTo(index.value - 1);
           } else if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
@@ -158,7 +190,10 @@ class CloudFileLightbox extends HookConsumerWidget {
                   index: index.value,
                   count: items.length,
                   serverUrl: serverUrl,
-                  onClose: () => Navigator.of(context).pop(),
+                  onClose: close,
+                  onOpenDetail: onOpenDetail == null
+                      ? null
+                      : () => onOpenDetail!(current),
                   onShowActions: () => CloudFileActionsSheet.show(
                     context: context,
                     item: current,
@@ -182,6 +217,7 @@ class _LightboxChrome extends StatelessWidget {
     required this.serverUrl,
     required this.onClose,
     required this.onShowActions,
+    this.onOpenDetail,
   });
 
   final IDisplayableCloudFile item;
@@ -190,6 +226,7 @@ class _LightboxChrome extends StatelessWidget {
   final String serverUrl;
   final VoidCallback onClose;
   final VoidCallback onShowActions;
+  final VoidCallback? onOpenDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -234,6 +271,13 @@ class _LightboxChrome extends StatelessWidget {
                     ).textTheme.labelMedium?.copyWith(color: Colors.white70),
                   ),
                 ],
+                if (onOpenDetail != null)
+                  IconButton(
+                    tooltip: 'fileDetails'.tr(),
+                    onPressed: onOpenDetail,
+                    icon: const Icon(Symbols.open_in_new),
+                    color: Colors.white,
+                  ),
                 IconButton(
                   tooltip: 'more'.tr(),
                   onPressed: onShowActions,

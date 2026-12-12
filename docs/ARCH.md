@@ -16,7 +16,9 @@ foundation that future features should build on.
   introduced.
 - **island_ui_foundation** from the Solian Git repository for the desktop
   window frame and responsive UI utilities.
-- **window_manager** for native desktop window setup.
+- **multiview_desktop** for native desktop windows. Every OS window shares one
+  Flutter engine, one isolate and one provider container, so secondary windows
+  read and write the same state as the main window.
 - **material_symbols_icons** for the application icon set.
 
 ## Source layout
@@ -31,6 +33,11 @@ lib/
   main.dart                       # Bootstrap, app shell, window frame
   route.dart                      # AppRouter and every route declaration
   route.gr.dart                   # Generated auto_route routes; do not edit
+  core/multiview/                 # Web-safe facade over multiview_desktop
+  core/desktop_multiview.dart     # multiViewDesktopEnabled / platform support
+  core/desktop_window.dart        # Main-window chrome facade
+  core/desktop_window_scope.dart  # SecondaryWindowScope + close helper
+  core/desktop_window_observer.dart  # Window cleanup registry
   theme.dart                      # Island-derived Material theme and Nunito
   network.dart                    # OAuth, WattEngine client, session providers
   gate/gate_page.dart             # Sign-in + workspace selection entry
@@ -51,6 +58,8 @@ lib/
   mail/mail_settings_page.dart    # Mail credentials + .eml/.mbox import
   mail/import/                    # EML/mbox parsing and the import service
   core/widgets/content/           # Cloud-file viewer, lightbox, file actions
+  core/widgets/content/file_detail_window.dart  # Drive detail in its own OS window
+  core/widgets/content/cloud_file_lightbox_window.dart  # Image gallery window
   drive/files/file_list.dart      # Drive tab: workspace tabs, uploads, quota bar
   drive/files/file_detail.dart    # One file: body, metadata, actions
   drive/widgets/file_list_view.dart    # Columns, list and waterfall presentations
@@ -106,12 +115,54 @@ changes so dependent providers refresh consistently.
 
 ## Application shell
 
-`main()` initializes the Flutter binding and configures a hidden native title
-bar on desktop. `SolWattApp` builds the `MaterialApp`, and its `builder` hands
-the routed app to `AppOverlayHost`, which wraps it in the app-wide `Overlay`
-and, around that, the app's `mui.Theme`. `DesktopWindowFrame` is the app
-entry's frame: it supplies the draggable desktop title bar and platform window
-controls.
+`main()` builds one `ProviderContainer`, wraps the app in
+`UncontrolledProviderScope`, and — on macOS, Windows and Linux — starts the
+app through `mvd.runMultiApp` instead of `runApp`. `SolWattApp` builds the
+`MaterialApp`, and its `builder` hands the routed app to `AppOverlayHost`,
+which wraps it in the app-wide `Overlay` and, around that, the app's
+`mui.Theme`. `AppWindowFrame` is the main window's frame: it supplies the
+draggable desktop title bar and platform window controls through
+`desktop_window.dart`, because `window_manager` cannot resolve a single Flutter
+view once more than one window exists.
+
+## Multi-window desktop
+
+Native secondary windows are available only on desktop and only after `main`
+has called `runMultiApp`; read `multiViewDesktopEnabled` at runtime and
+`isMultiViewDesktopSupported` for platform support. Always import
+`package:solwatt/core/multiview/multiview.dart`, never
+`package:multiview_desktop/...`: the package links `dart:ffi`, and the web build
+resolves `lib/core/multiview/multiview_web.dart`, the inert mirror of the API
+the app uses. A new window API used from shared code must be mirrored there or
+`flutter build web` stops compiling.
+
+All windows share one Flutter engine, one isolate and the same provider
+container (`main` deliberately does not create a second `ProviderScope`). Open a
+window with `mvd.openWindow((context, id) => Widget, options: ...)`; a secondary
+window provides its own `EasyLocalization` + `MaterialApp` shell, as
+`FileDetailWindow` does. Wrap the window root in `SecondaryWindowScope` so shared
+widgets can tell a narrow secondary window from the main one.
+
+Window cleanup goes through `SecondaryWindowRegistry` in
+`core/desktop_window_observer.dart`: `SolWattWindowObserver` is registered in
+`appWindowObservers` and runs every `onClosed` hook registered for a closed
+view. Window-level code must degrade safely in widget tests, where
+`multiViewDesktopEnabled` is false, and on the web, where it never builds.
+
+The Drive is the first multi-window surface: `openFileDetail` /
+`openFileDetailWindow` in `core/widgets/content/file_detail_window.dart` open a
+file in its own window on desktop and fall back to the `/files/:id` route
+everywhere else, while `openCloudFileLightboxWindow` in
+`core/widgets/content/cloud_file_lightbox_window.dart` opens an image gallery
+in a frameless window. The drive tab's app bar also offers "Open in new window"
+while a file is open in its pane.
+
+Known upstream noise: on macOS, `super_context_menu`'s
+`irondash_engine_context` can log one `invalid engine handle` exception when a
+context-menu widget mounts before the multi-view engine has registered its
+view. It is the race tracked in irondash#81, also present in Solian; the app
+continues running and menus initialise on the next launch boundary. Do not add
+a retry loop for it.
 
 `createSolWattTheme()` is the shared light/dark Material 3 theme. It follows
 Island's baseline component and platform-transition settings, but seeds its
@@ -269,20 +320,29 @@ reach every surface that shows a cloud file. `openCloudFile` in
 `core/widgets/content/cloud_file_lightbox.dart` is how the rest of the app
 opens one — mail and board attachments, the attachment list and the actions
 sheet all go through it: images open in the zoomable lightbox, everything else
-opens the file detail page. The Drive's own tiles push that detail route
-directly, since they already know which file they were handed.
+goes through `openFileDetail`, which opens the file detail page in its own
+desktop window when native windows are available and pushes the `/files/:id`
+route otherwise. The Drive's own tiles use the same helper, so a workspace file
+opens in a secondary window on desktop exactly like an attachment does.
 `drive/file_permissions.dart` supplies the file inspector state plus the
 file-info and ACL reads the detail page gates its actions on.
 
 `core/widgets/content/file_viewer_contents.dart` renders a cloud file by media
-type: images, video, audio, a text/markdown viewer, and the generic placeholder.
-The text viewer doubles as an in-place editor — markdown renders through
-`ui/markdown.dart` with a source toggle, and saving replaces the file's bytes
-with `PUT /drive/files/:id/content` (DysonFS overwrites the backing object and
-re-derives hash/MIME), so the file keeps its id, parent and permissions. Hosts
-that hold their own copy of a file (drive tabs, the file detail page) pass
-`onSaved` to fold the refreshed metadata back in; attachment previews stay
-read-only with `editable: false`.
+type: images, video, audio, a text/markdown viewer, the Socommon document/web
+preview, and the generic placeholder. The text viewer doubles as an in-place
+editor — markdown renders through `ui/markdown.dart` with a source toggle, and
+saving replaces the file's bytes with `PUT /drive/files/:id/content` (DysonFS
+overwrites the backing object and re-derives hash/MIME), so the file keeps its
+id, parent and permissions. Hosts that hold their own copy of a file (drive
+tabs, the file detail page) pass `onSaved` to fold the refreshed metadata back
+in; attachment previews stay read-only with `editable: false`. Everything that
+is not media or text flows through `detectFilePreviewKind`: PDF, Word,
+presentations, spreadsheets, archives, structured data and code render in
+`SolarRemoteFilePreview` from `solar_network_foundation` (the shared Socommon
+file-preview engine, which parses bytes in memory), while Office formats with a
+better server-side renderer go through `WebPreviewFileContent` and fall back to
+the in-memory preview. Both are the implementation Solian uses, so a document
+reads the same in either app.
 
 ## Mail (ElecPostal)
 

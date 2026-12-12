@@ -24,7 +24,16 @@ class FileDetailScreen extends HookConsumerWidget {
   final String id;
   final String? heroTag;
 
-  const FileDetailScreen({super.key, required this.id, this.heroTag});
+  /// Host-provided close behavior. Native windows pass a callback that closes
+  /// the window; the route host pops instead.
+  final VoidCallback? onClose;
+
+  const FileDetailScreen({
+    super.key,
+    required this.id,
+    this.heroTag,
+    this.onClose,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,6 +41,15 @@ class FileDetailScreen extends HookConsumerWidget {
     final isWide = isWideScreen(context);
     final fileAsync = ref.watch(driveFileInfoProvider(id));
     final currentItem = fileAsync.asData?.value;
+
+    void closeViewer() {
+      final close = onClose;
+      if (close != null) {
+        close();
+        return;
+      }
+      Navigator.of(context).pop();
+    }
 
     // Animation controller for the drawer
     final animationController = useAnimationController(
@@ -63,9 +81,7 @@ class FileDetailScreen extends HookConsumerWidget {
     if (fileAsync.hasError) {
       return AppScaffold(
         isNoBackground: true,
-        body: Center(
-          child: Text('${'failedToLoad'.tr()}: ${fileAsync.error}'),
-        ),
+        body: Center(child: Text('${'failedToLoad'.tr()}: ${fileAsync.error}')),
       );
     }
 
@@ -128,7 +144,7 @@ class FileDetailScreen extends HookConsumerWidget {
             leading: Center(
               child: MediaIconButton(
                 icon: Icons.close,
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: closeViewer,
                 tooltip: 'close'.tr(),
               ),
             ),
@@ -149,12 +165,7 @@ class FileDetailScreen extends HookConsumerWidget {
                         top: 0,
                         bottom: 0,
                         width: constraints.maxWidth - animation.value * 400,
-                        child: _buildMainContent(
-                          context,
-                          ref,
-                          serverUrl,
-                          file,
-                        ),
+                        child: _buildMainContent(context, ref, serverUrl, file),
                       ),
                       // Animated drawer panel - overlays
                       if (isWide)
@@ -264,6 +275,13 @@ class FileDetailScreen extends HookConsumerWidget {
     double bottomInset = 0,
   }) {
     final uri = '$serverUrl/drive/files/${item.id}';
+    final previewKind = detectFilePreviewKind(
+      filename: item.name,
+      mimeType: item.mimeType,
+    );
+    final preferWebView =
+        previewKind == FilePreviewKind.presentation ||
+        previewKind == FilePreviewKind.spreadsheet;
 
     Widget content = switch (item.mimeType.split('/').firstOrNull) {
       'image' => ImageFileContent(item: item, bottomInset: bottomInset),
@@ -273,11 +291,31 @@ class FileDetailScreen extends HookConsumerWidget {
         bottomInset: bottomInset,
       ),
       'audio' => AudioFileContent(item: item, uri: uri),
+      // Plain text is editable in place, so it keeps the text viewer rather
+      // than the read-only document preview.
       _ when item.mimeType.startsWith('text/') == true => TextFileContent(
         item: item,
         onSaved: (_) => ref.invalidate(driveFileInfoProvider(item.id)),
       ),
-      _ => GenericFileContent(item: item),
+      // Office presentations and spreadsheets render best in the server's web
+      // preview; the in-memory parser is the fallback.
+      _ when preferWebView => WebPreviewFileContent(
+        item: item,
+        fallbackBuilder: (_) => DocumentFileContent(
+          item: item,
+          uri: uri,
+          showFrame: false,
+          allowWebFallback: false,
+        ),
+      ),
+      // PDF, Word, archives, structured data and code go through Socommon's
+      // shared file preview engine.
+      _ when previewKind != FilePreviewKind.unsupported => DocumentFileContent(
+        item: item,
+        uri: uri,
+        showFrame: false,
+      ),
+      _ => WebPreviewFileContent(item: item),
     };
 
     if (heroTag != null && item.mimeType.startsWith('image') == true) {

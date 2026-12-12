@@ -12,12 +12,15 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island_ui_foundation/island_ui_foundation.dart';
 import 'package:material_ui/material_ui.dart' as mui;
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:window_manager/window_manager.dart';
 
 import 'package:solwatt/app_logging.dart';
 import 'package:solwatt/core/auth_wiring.dart';
 import 'package:solwatt/core/config.dart';
+import 'package:solwatt/core/desktop_multiview.dart';
+import 'package:solwatt/core/desktop_window.dart';
+import 'package:solwatt/core/desktop_window_observer.dart';
 import 'package:solwatt/core/drive_wiring.dart';
+import 'package:solwatt/core/multiview/multiview.dart' as mvd;
 import 'package:solwatt/firebase_options.dart';
 import 'package:solwatt/mail/mail_screen.dart';
 import 'package:solwatt/network.dart';
@@ -76,49 +79,107 @@ Future<void> main() async {
     }
   }
 
-  if (AppWindowFrame.isPlatformDesktop) {
-    await windowManager.ensureInitialized();
-    const minimumWindowSize = Size(360, 640);
-    const options = WindowOptions(
-      size: Size(1180, 760),
-      center: true,
-      titleBarStyle: TitleBarStyle.hidden,
-      windowButtonVisibility: true,
-    );
-    await windowManager.waitUntilReadyToShow(options, () async {
-      await windowManager.setMinimumSize(minimumWindowSize);
-      await windowManager.show();
-      await windowManager.focus();
-    });
-  }
-
-  FlutterNativeSplash.remove();
-
   final preferences = await SharedPreferences.getInstance();
 
-  runApp(
-    ProviderScope(
-      overrides: [
-        sharedPreferencesProvider.overrideWithValue(preferences),
-        ...driveHostOverrides(),
-        ...authHostOverrides(),
-      ],
+  // One container for every window. `multiview_desktop` runs all views in this
+  // isolate, so secondary windows read and write the same providers instead of
+  // needing a second scope or IPC.
+  final container = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(preferences),
+      ...driveHostOverrides(),
+      ...authHostOverrides(),
+    ],
+  );
+
+  Widget buildScopedApp(Widget child) {
+    return UncontrolledProviderScope(
+      container: container,
       child: EasyLocalization(
         supportedLocales: const [Locale('en', 'US'), Locale('zh', 'CN')],
         path: 'assets/i18n',
         fallbackLocale: const Locale('en', 'US'),
         useFallbackTranslations: true,
-        child: SolWattApp(),
+        child: child,
       ),
-    ),
-  );
+    );
+  }
+
+  if (AppWindowFrame.isPlatformDesktop) {
+    multiViewDesktopEnabled = true;
+    FlutterNativeSplash.remove();
+    mvd.runMultiApp(
+      home: (context, id) => const SolWattApp(),
+      globalScope: buildScopedApp,
+      config: mvd.MultiAppConfig(
+        mainWindowOptions: mvd.WindowOptions(
+          size: const Size(1180, 760),
+          minimumSize: const Size(360, 640),
+          alignment: Alignment.center,
+          backgroundColor: Colors.transparent,
+          titleBarStyle: mvd.TitleBarStyle.hidden,
+          windowButtonVisibility: true,
+          title: 'SolWatt',
+          showOnInit: false,
+        ),
+        globalWindowOptions: const mvd.WindowOptions(
+          backgroundColor: Colors.transparent,
+          titleBarStyle: mvd.TitleBarStyle.normal,
+          windowButtonVisibility: true,
+        ),
+        generalParams: mvd.MultiPlatformParams(
+          // Closing the last window quits: SolWatt has no tray to live in.
+          closeAppAfterLastWindowClosed: true,
+          // Fade windows in and out instead of popping them on screen, which
+          // also hides the first composited frame of frameless windows.
+          animation: mvd.ViewAnimationConfig.openClose(
+            fps: 60,
+            curve: Curves.easeOutCubic,
+            windowOpenDuration: const Duration(milliseconds: 160),
+            windowCloseDuration: const Duration(milliseconds: 120),
+            modelessFadeInOnOpen: false,
+            modelessFadeOutOnClose: false,
+            popupFadeInOnOpen: false,
+            popupFadeOutOnClose: false,
+          ),
+        ),
+        macosParams: const mvd.MacosPlatformParams(
+          saveLastWindowToReopen: true,
+        ),
+        observers: appWindowObservers,
+      ),
+    );
+    return;
+  }
+
+  FlutterNativeSplash.remove();
+  runApp(buildScopedApp(const SolWattApp()));
 }
 
-class SolWattApp extends ConsumerWidget {
+class SolWattApp extends ConsumerStatefulWidget {
   const SolWattApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SolWattApp> createState() => _SolWattAppState();
+}
+
+class _SolWattAppState extends ConsumerState<SolWattApp> {
+  @override
+  void initState() {
+    super.initState();
+    if (!multiViewDesktopEnabled) return;
+    // The native window was created hidden (`showOnInit: false`) so the first
+    // composited frame is not shown before the app theme is ready. Reveal it
+    // once this window has painted.
+    WidgetsBinding.instance.endOfFrame.then((_) {
+      if (!mounted) return;
+      desktopCompleteShowMainWindow();
+      desktopFocusMainWindow();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(appThemeModeProvider);
     final accentSeed = Color(
       ref.watch(appAccentColorProvider) ?? kSolWattSeedColor.toARGB32(),

@@ -18,8 +18,10 @@ import 'package:solwatt/drive/screens/file_list.dart';
 import 'package:solwatt/drive/usage.dart';
 import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:solwatt/core/config.dart';
+import 'package:solwatt/core/desktop_multiview.dart';
 import 'package:solwatt/core/network.dart';
 import 'package:solwatt/core/services/responsive.dart';
+import 'package:solwatt/core/widgets/content/file_detail_window.dart';
 import 'package:solwatt/shared/widgets/alert.dart';
 import 'package:solwatt/theme.dart';
 import 'package:solwatt/shared/widgets/app_scaffold.dart';
@@ -728,42 +730,44 @@ class FileListScreen extends HookConsumerWidget {
                   onDelete: selectedFileIdsValue.isEmpty
                       ? null
                       : () async {
-                    final confirmed = await showConfirmAlert(
-                      'confirmDeleteSelectedFiles'.tr(),
-                      'deleteSelectedFiles'.tr(),
-                      isDanger: true,
-                    );
-                    if (!confirmed) return;
-                    if (context.mounted) {
-                      showLoadingModal(context);
-                    }
-                    try {
-                      final uploader = ref.read(driveFileUploaderProvider);
-                      final count = await uploader.batchDeleteFiles(
-                        selectedFileIdsValue.toList(),
-                      );
-                      selectedFileIds?.value = <String>{};
-                      visibleFileIds?.value = <String>{};
-                      isSelectionMode?.value = false;
-                      if (modeValue == FileListMode.normal) {
-                        invalidateIndexedDriveViews(ref, activeTab!.id);
-                      } else {
-                        ref.invalidate(
-                          unindexedFileListFamilyProvider(activeTab!.id),
-                        );
-                      }
-                      invalidateDriveStorageUsage(ref);
-                      showSnackBar(
-                        'deletedFilesCount'.tr(args: [count.toString()]),
-                      );
-                    } catch (e) {
-                      showSnackBar('failedToDeleteSelectedFiles'.tr());
-                    } finally {
-                      if (context.mounted) {
-                        hideLoadingModal(context);
-                      }
-                    }
-                  },
+                          final confirmed = await showConfirmAlert(
+                            'confirmDeleteSelectedFiles'.tr(),
+                            'deleteSelectedFiles'.tr(),
+                            isDanger: true,
+                          );
+                          if (!confirmed) return;
+                          if (context.mounted) {
+                            showLoadingModal(context);
+                          }
+                          try {
+                            final uploader = ref.read(
+                              driveFileUploaderProvider,
+                            );
+                            final count = await uploader.batchDeleteFiles(
+                              selectedFileIdsValue.toList(),
+                            );
+                            selectedFileIds?.value = <String>{};
+                            visibleFileIds?.value = <String>{};
+                            isSelectionMode?.value = false;
+                            if (modeValue == FileListMode.normal) {
+                              invalidateIndexedDriveViews(ref, activeTab!.id);
+                            } else {
+                              ref.invalidate(
+                                unindexedFileListFamilyProvider(activeTab!.id),
+                              );
+                            }
+                            invalidateDriveStorageUsage(ref);
+                            showSnackBar(
+                              'deletedFilesCount'.tr(args: [count.toString()]),
+                            );
+                          } catch (e) {
+                            showSnackBar('failedToDeleteSelectedFiles'.tr());
+                          } finally {
+                            if (context.mounted) {
+                              hideLoadingModal(context);
+                            }
+                          }
+                        },
                 )
               : const SizedBox.shrink(key: ValueKey('drive-selection-empty')),
         ),
@@ -909,6 +913,16 @@ class FileListScreen extends HookConsumerWidget {
           ),
         ),
         actions: [
+          // A file opened in the drive pane can also be handed to a real OS
+          // window, so it can sit beside the browser instead of replacing it.
+          if (viewingFile.value != null &&
+              multiViewDesktopEnabled &&
+              isMultiViewDesktopSupported)
+            IconButton(
+              icon: const Icon(Symbols.open_in_new),
+              onPressed: () => openFileDetailWindow(id: viewingFile.value!.id),
+              tooltip: 'openInNewWindow'.tr(),
+            ),
           // The browser's own tools live in the bar: the drive has no second
           // chrome row between its title and the folder list.
           IconButton(
@@ -1329,9 +1343,7 @@ class FileListScreen extends HookConsumerWidget {
             } catch (e) {
               if (context.mounted) {
                 setState(() => isCreating = false);
-                showSnackBar(
-                  'folderCreationFailed'.tr(args: [e.toString()]),
-                );
+                showSnackBar('folderCreationFailed'.tr(args: [e.toString()]));
               }
             }
           }
@@ -1370,7 +1382,9 @@ class FileListScreen extends HookConsumerWidget {
             ),
             actions: [
               TextButton(
-                onPressed: isCreating ? null : () => Navigator.of(context).pop(),
+                onPressed: isCreating
+                    ? null
+                    : () => Navigator.of(context).pop(),
                 child: Text('cancel').tr(),
               ),
               TextButton.icon(
@@ -1752,6 +1766,14 @@ class _DriveFileContentTab extends ConsumerWidget {
         )
         .toString();
 
+    final previewKind = detectFilePreviewKind(
+      filename: file.name,
+      mimeType: file.mimeType,
+    );
+    final preferWebView =
+        previewKind == FilePreviewKind.presentation ||
+        previewKind == FilePreviewKind.spreadsheet;
+
     return SizedBox.expand(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -1767,7 +1789,18 @@ class _DriveFileContentTab extends ConsumerWidget {
               workspaceId: workspaceId,
               onSaved: onFileSaved,
             ),
-            _ => GenericFileContent(item: file),
+            _ when preferWebView => WebPreviewFileContent(
+              item: file,
+              fallbackBuilder: (_) => DocumentFileContent(
+                item: file,
+                uri: uri,
+                showFrame: false,
+                allowWebFallback: false,
+              ),
+            ),
+            _ when previewKind != FilePreviewKind.unsupported =>
+              DocumentFileContent(item: file, uri: uri, showFrame: false),
+            _ => WebPreviewFileContent(item: file),
           },
         ),
       ),
