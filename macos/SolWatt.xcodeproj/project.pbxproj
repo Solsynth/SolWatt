@@ -597,6 +597,11 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
+				/* multiview_desktop's mvd_* entry points are referenced only from
+				   Dart FFI, so dead-code stripping removes them in release and
+				   archive stripping (STRIP_STYLE = all) strips their global
+				   symbols from the executable, causing the window to never render. */
+				DEAD_CODE_STRIPPING = NO;
 				DEVELOPMENT_TEAM = W7HPZ53V6B;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
@@ -616,6 +621,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				STRIP_STYLE = "non-global";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Profile;
@@ -782,6 +788,11 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
+				/* multiview_desktop's mvd_* entry points are referenced only from
+				   Dart FFI, so dead-code stripping removes them in release and
+				   archive stripping (STRIP_STYLE = all) strips their global
+				   symbols from the executable, causing the window to never render. */
+				DEAD_CODE_STRIPPING = NO;
 				DEVELOPMENT_TEAM = W7HPZ53V6B;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
@@ -801,6 +812,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				STRIP_STYLE = "non-global";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
