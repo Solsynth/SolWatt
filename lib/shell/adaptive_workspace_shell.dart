@@ -639,43 +639,52 @@ class _AdaptiveWorkspaceShellState
                 ),
               ],
             ),
-            _ViewportClass.mobile => Stack(
-              children: [
-                Column(
+            _ViewportClass.mobile => TweenAnimationBuilder<double>(
+              // No `begin`: the bar starts at its target on first build and
+              // only animates when the footer pill's visibility changes.
+              tween: Tween<double>(end: showFooterPill ? 1.0 : 0.0),
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOutCubic,
+              builder: (context, footerVisibility, _) {
+                final mq = MediaQuery.of(context);
+                // With documents open the strip above owns the status-bar
+                // inset, so the canvas is stripped of it: a lens' app bar or
+                // SafeArea must not pay for the inset a second time. With the
+                // strip collapsed the inset stays with the page, so its app
+                // bar paints the notch band in its own colour. The nav bar's
+                // clearance is only reserved while the bar is on screen: a
+                // nested page owns the bottom inset, so its content may sit
+                // at the edge. Animate the reserve with the slide so the page
+                // insets never step while the bar leaves or returns.
+                final bottomViewReserve =
+                    mq.viewPadding.bottom +
+                    MobileBottomNavBar.bottomClearance * footerVisibility;
+                final bottomPaddingReserve = math.max(
+                  mq.padding.bottom,
+                  bottomViewReserve - mq.viewInsets.bottom,
+                );
+                // Slides the bar's top edge just past the screen bottom:
+                // Solian's tab shell collapses the same full slot height.
+                final footerSlideDistance =
+                    MobileBottomNavBar.bottomClearance + mq.viewPadding.bottom;
+
+                return Stack(
                   children: [
-                    // The strip belongs to the documents alone: lens
-                    // switching lives in the bottom bar, so nothing keeps the
-                    // strip up while no document is open.
-                    WorkspaceTitleBar(
-                      tabs: tabs,
-                      onSelect: _selectTab,
-                      onClose: _closeTab,
-                      onSelectHome: () => _selectLens(_activeLens),
-                      onOpenOmnibox: _openOmnibox,
-                      compact: true,
-                    ),
-                    Expanded(
-                      child: Builder(
-                        builder: (context) {
-                          final mq = MediaQuery.of(context);
-                          // With documents open the strip above owns the
-                          // status-bar inset, so the canvas is stripped of it:
-                          // a lens' app bar or SafeArea must not pay for the
-                          // inset a second time. With the strip collapsed the
-                          // inset stays with the page, so its app bar paints
-                          // the notch band in its own colour. The nav bar's
-                          // clearance is only reserved while the bar is on
-                          // screen: a nested page owns the bottom inset, so
-                          // its content may sit at the edge.
-                          final bottomViewReserve = showFooterPill
-                              ? mq.viewPadding.bottom +
-                                    MobileBottomNavBar.bottomClearance
-                              : mq.viewPadding.bottom;
-                          final bottomPaddingReserve = math.max(
-                            mq.padding.bottom,
-                            bottomViewReserve - mq.viewInsets.bottom,
-                          );
-                          return MediaQuery(
+                    Column(
+                      children: [
+                        // The strip belongs to the documents alone: lens
+                        // switching lives in the bottom bar, so nothing keeps
+                        // the strip up while no document is open.
+                        WorkspaceTitleBar(
+                          tabs: tabs,
+                          onSelect: _selectTab,
+                          onClose: _closeTab,
+                          onSelectHome: () => _selectLens(_activeLens),
+                          onOpenOmnibox: _openOmnibox,
+                          compact: true,
+                        ),
+                        Expanded(
+                          child: MediaQuery(
                             data: mq.copyWith(
                               padding: mq.padding.copyWith(
                                 top: tabs.tabs.isEmpty ? mq.padding.top : 0,
@@ -686,22 +695,39 @@ class _AdaptiveWorkspaceShellState
                               ),
                             ),
                             child: widget.child,
-                          );
-                        },
-                      ),
+                          ),
+                        ),
+                      ],
                     ),
+                    if (showFooterPill || footerVisibility > 0)
+                      Positioned(
+                        left: SolSpace.lg,
+                        right: SolSpace.lg,
+                        bottom: mq.viewPadding.bottom + SolSpace.md,
+                        child: IgnorePointer(
+                          ignoring: !showFooterPill,
+                          child: ExcludeSemantics(
+                            excluding: !showFooterPill,
+                            child: Transform.translate(
+                              offset: Offset(
+                                0,
+                                (1 - footerVisibility) * footerSlideDistance,
+                              ),
+                              child: MobileBottomNavBar(
+                                lenses: navLenses,
+                                activeLens: _activeLens,
+                                onSelectLens: _selectLens,
+                                onOpenDrawer: () =>
+                                    shellScaffoldKey.currentState?.openDrawer(),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    MobilePeekSheet(onOpenFullView: _switchToEntity),
                   ],
-                ),
-                if (showFooterPill)
-                  MobileBottomNavBar(
-                    lenses: navLenses,
-                    activeLens: _activeLens,
-                    onSelectLens: _selectLens,
-                    onOpenDrawer: () =>
-                        shellScaffoldKey.currentState?.openDrawer(),
-                  ),
-                MobilePeekSheet(onOpenFullView: _switchToEntity),
-              ],
+                );
+              },
             ),
           },
         ),

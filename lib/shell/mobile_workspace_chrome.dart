@@ -248,6 +248,9 @@ class _WorkspaceSwitcherSheet extends ConsumerWidget {
 /// icon-only destinations inside a floating [PillSurface] capsule — Solian's
 /// pill bar — flanked by two round floating actions: the drawer on the left,
 /// the create action on the right.
+///
+/// The shell positions the row above the bottom safe area and slides it out of
+/// the viewport when the footer pill hides.
 class MobileBottomNavBar extends ConsumerWidget {
   /// Vertical space from the bottom safe area to the top edge of the bar
   /// (`SolSpace.md` bottom margin + `56px` bar height).
@@ -276,53 +279,44 @@ class MobileBottomNavBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bottomSafe = MediaQuery.viewPaddingOf(context).bottom;
-
-    return Positioned(
-      left: SolSpace.lg,
-      right: SolSpace.lg,
-      bottom: bottomSafe + SolSpace.md,
-      child: Row(
-        children: [
-          _CircleBarAction(
-            tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
-            icon: Symbols.menu_rounded,
-            onPressed: onOpenDrawer,
-          ),
-          const SizedBox(width: SolSpace.sm),
-          Expanded(
-            child: PillSurface(
-              t: 1.0,
-              radius: SolRadius.pillRadius,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: SolSpace.xs,
-              ),
-              child: SizedBox(
-                height: 56,
-                child: Row(
-                  children: [
-                    for (final lens in lenses)
-                      Expanded(
-                        child: _NavPillDestination(
-                          lens: lens,
-                          selected: lens == activeLens,
-                          onTap: () => onSelectLens(lens),
-                        ),
+    return Row(
+      children: [
+        _CircleBarAction(
+          tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
+          icon: Symbols.menu_rounded,
+          onPressed: onOpenDrawer,
+        ),
+        const SizedBox(width: SolSpace.sm),
+        Expanded(
+          child: PillSurface(
+            t: 1.0,
+            radius: SolRadius.pillRadius,
+            contentPadding: const EdgeInsets.symmetric(horizontal: SolSpace.xs),
+            child: SizedBox(
+              height: 56,
+              child: Row(
+                children: [
+                  for (final lens in lenses)
+                    Expanded(
+                      child: _NavPillDestination(
+                        lens: lens,
+                        selected: lens == activeLens,
+                        onTap: () => onSelectLens(lens),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
           ),
-          const SizedBox(width: SolSpace.sm),
-          _CircleBarAction(
-            tooltip: 'new'.tr(),
-            icon: Symbols.add_rounded,
-            primary: true,
-            onPressed: () => _showQuickCreateSheet(context, ref),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(width: SolSpace.sm),
+        _CircleBarAction(
+          tooltip: 'new'.tr(),
+          icon: Symbols.add_rounded,
+          primary: true,
+          onPressed: () => _showQuickCreateSheet(context, ref),
+        ),
+      ],
     );
   }
 

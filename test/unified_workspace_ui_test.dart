@@ -280,9 +280,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(MobileBottomNavBar), findsOneWidget);
+      final shownTop = tester.getRect(find.byType(MobileBottomNavBar)).top;
 
       // A page is a pane of the Todo lens: opening it takes the canvas from
-      // the lens' root, so the bottom nav steps aside.
+      // the lens' root, so the bottom nav slides out before leaving the tree.
       container
           .read(workspaceTabsProvider.notifier)
           .claim(
@@ -290,6 +291,13 @@ void main() {
             entityId: 'page-q3',
             title: 'Q3 Roadmap',
           );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.byType(MobileBottomNavBar), findsOneWidget);
+      expect(
+        tester.getRect(find.byType(MobileBottomNavBar)).top,
+        greaterThan(shownTop),
+      );
       await tester.pumpAndSettle();
       expect(find.byType(MobileBottomNavBar), findsNothing);
 
