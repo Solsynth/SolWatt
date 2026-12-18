@@ -5670,10 +5670,18 @@ const _emailViewportMeta =
 /// is the pane's guarantee, not a default a sender may reopen — and because a
 /// headless fragment takes the stylesheet before the sender's markup, where a
 /// plain declaration would lose the tie.
+///
+/// Text wraps with `break-word`, never `anywhere` at the document level:
+/// `anywhere` also drops a word's min-content width to one character, so auto
+/// table layout squeezed between `max-width: 100%` and a wide sender table
+/// crushes narrow columns rather than breaking the table — a "Status" heading
+/// can end up one letter per line. `anywhere` is reserved for elements that
+/// carry unbreakable tokens (links and code), where it can break a long URL
+/// without letting the table's normal word columns collapse.
 String emailOverflowCss() => '''
 html, body { max-width: 100% !important; overflow-x: hidden !important; }
 html, body { word-wrap: break-word !important; overflow-wrap: break-word !important; -webkit-text-size-adjust: 100% !important; }
-body { overflow-wrap: anywhere !important; }
+a, code, pre { overflow-wrap: anywhere !important; }
 img, video { max-width: 100% !important; height: auto !important; }
 table { max-width: 100% !important; }
 table { height: auto !important; }

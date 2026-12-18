@@ -192,9 +192,15 @@ void main() {
       expect(css, contains('table { max-width: 100% !important; }'));
     });
 
-    test('gives long text and code somewhere to wrap', () {
+    test('breaks long links and code without collapsing table columns', () {
       final css = emailOverflowCss();
-      expect(css, contains('body { overflow-wrap: anywhere !important; }'));
+      expect(
+        css,
+        contains('a, code, pre { overflow-wrap: anywhere !important; }'),
+      );
+      // `anywhere` on the whole body lets table layout squeeze normal word
+      // columns down to a single character under `max-width: 100%`.
+      expect(css, isNot(contains('body { overflow-wrap: anywhere')));
       expect(css, contains('white-space: pre-wrap'));
     });
   });
