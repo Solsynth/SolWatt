@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:auto_route/auto_route.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -5,10 +7,13 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island_ui_foundation/island_ui_foundation.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:solar_network_sdk/solar_network_sdk.dart';
 import 'package:solsynth_express/solsynth_express.dart';
 
 import 'package:solwatt/core/config.dart';
 import 'package:solwatt/core/services/app_icon_service.dart';
+import 'package:solwatt/network.dart';
+import 'package:solwatt/push/push_service.dart';
 import 'package:solwatt/route.dart';
 import 'package:solwatt/shared/widgets/alert.dart';
 import 'package:solwatt/theme.dart';
@@ -231,6 +236,8 @@ class AppSettingsHomePage extends ConsumerWidget {
           ),
           const SizedBox(height: SolSpace.xl),
           const _UpdatesSection(),
+          const SizedBox(height: SolSpace.xl),
+          const _PushNotificationsSection(),
           const SizedBox(height: SolSpace.xl),
           IslandSection(
             title: 'about'.tr(),
@@ -484,6 +491,358 @@ class _UpdatesSection extends HookConsumerWidget {
     );
   }
 }
+
+/// Push registration status for this device and the account's registered
+/// devices, mirroring MaidKit's push settings section.
+class _PushNotificationsSection extends ConsumerWidget {
+  const _PushNotificationsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(solWattPushStatusProvider);
+    final canManage =
+        status != SolWattPushRegistrationStatus.notSignedIn &&
+        status != SolWattPushRegistrationStatus.unsupported &&
+        status != SolWattPushRegistrationStatus.unavailable;
+    return IslandSection(
+      title: 'settingsPushNotifications'.tr(),
+      children: [
+        const _PushStatusTile(),
+        ListTile(
+          contentPadding: _kSettingsTilePadding,
+          leading: const Icon(Symbols.cell_tower),
+          title: Text('settingsPushSubscriptions'.tr()),
+          subtitle: Text('settingsPushSubscriptionsHint'.tr()),
+          trailing: const Icon(Symbols.chevron_right),
+          enabled: canManage,
+          onTap: !canManage
+              ? null
+              : () => showModalBottomSheet<void>(
+                  context: context,
+                  useRootNavigator: true,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  builder: (_) => const _PushSubscriptionsSheet(),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PushStatusTile extends ConsumerWidget {
+  const _PushStatusTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(solWattPushStatusProvider);
+    final colors = Theme.of(context).colorScheme;
+    final (icon, color, messageKey, canRetry) = switch (status) {
+      SolWattPushRegistrationStatus.registered => (
+        Symbols.notifications_active,
+        colors.primary,
+        'settingsPushStatusRegistered',
+        true,
+      ),
+      SolWattPushRegistrationStatus.registering => (
+        Symbols.sync,
+        colors.primary,
+        'settingsPushStatusRegistering',
+        false,
+      ),
+      SolWattPushRegistrationStatus.waitingForToken => (
+        Symbols.hourglass_top,
+        colors.tertiary,
+        'settingsPushStatusWaitingForToken',
+        true,
+      ),
+      SolWattPushRegistrationStatus.notRegistered => (
+        Symbols.notifications_none,
+        colors.onSurfaceVariant,
+        'settingsPushStatusNotRegistered',
+        true,
+      ),
+      SolWattPushRegistrationStatus.notSignedIn => (
+        Symbols.person_off,
+        colors.onSurfaceVariant,
+        'settingsPushStatusNotSignedIn',
+        false,
+      ),
+      SolWattPushRegistrationStatus.unavailable => (
+        Symbols.notifications_off,
+        colors.onSurfaceVariant,
+        'settingsPushStatusUnavailable',
+        false,
+      ),
+      SolWattPushRegistrationStatus.unsupported => (
+        Symbols.block,
+        colors.onSurfaceVariant,
+        'settingsPushStatusUnsupported',
+        false,
+      ),
+      SolWattPushRegistrationStatus.failed => (
+        Symbols.error_outline,
+        colors.error,
+        'settingsPushStatusFailed',
+        true,
+      ),
+      SolWattPushRegistrationStatus.unknown => (
+        Symbols.notifications_none,
+        colors.onSurfaceVariant,
+        'settingsPushStatusUnknown',
+        false,
+      ),
+    };
+
+    return ListTile(
+      contentPadding: _kSettingsTilePadding,
+      leading: Icon(icon, color: color),
+      title: Text('settingsPushRegistration'.tr()),
+      subtitle: Text(messageKey.tr()),
+      trailing: canRetry
+          ? TextButton(
+              onPressed: () => unawaited(
+                ref
+                    .read(solWattPushProvider)
+                    .subscribe(
+                      force: status == SolWattPushRegistrationStatus.registered,
+                    )
+                    .catchError((_) {}),
+              ),
+              child: Text('settingsPushRetry'.tr()),
+            )
+          : null,
+    );
+  }
+}
+
+class _PushSubscriptionsSheet extends ConsumerWidget {
+  const _PushSubscriptionsSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final subscriptions = ref.watch(solWattPushSubscriptionsProvider);
+    return SheetScaffold(
+      titleText: 'settingsPushSubscriptions'.tr(),
+      heightFactor: 0.65,
+      child: subscriptions.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => _PushSheetError(
+          error: error,
+          onRetry: () => ref.invalidate(solWattPushSubscriptionsProvider),
+        ),
+        data: (items) => items.isEmpty
+            ? ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                children: [Text('settingsPushSubscriptionsEmpty'.tr())],
+              )
+            : ListView.builder(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                itemCount: items.length,
+                itemBuilder: (context, index) {
+                  final subscription = items[index];
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      backgroundColor: Theme.of(
+                        context,
+                      ).colorScheme.primaryContainer,
+                      child: Icon(
+                        _pushProviderIcon(subscription.provider),
+                        size: 18,
+                      ),
+                    ),
+                    title: Text(_pushProviderLabel(subscription.provider)),
+                    subtitle: Text(
+                      [
+                        if (subscription.deviceName?.isNotEmpty == true)
+                          subscription.deviceName!,
+                        if (subscription.deviceId.isNotEmpty)
+                          subscription.deviceId,
+                        subscription.isActivated
+                            ? 'settingsPushSubscriptionActive'.tr()
+                            : 'settingsPushSubscriptionInactive'.tr(),
+                      ].join('\n'),
+                    ),
+                    trailing: const Icon(Symbols.chevron_right),
+                    onTap: () async {
+                      final changed = await showModalBottomSheet<bool>(
+                        context: context,
+                        useRootNavigator: true,
+                        isScrollControlled: true,
+                        useSafeArea: true,
+                        builder: (_) => _PushSubscriptionDetailSheet(
+                          subscription: subscription,
+                        ),
+                      );
+                      if (changed == true) {
+                        ref.invalidate(solWattPushSubscriptionsProvider);
+                      }
+                    },
+                  );
+                },
+              ),
+      ),
+    );
+  }
+}
+
+class _PushSubscriptionDetailSheet extends HookConsumerWidget {
+  const _PushSubscriptionDetailSheet({required this.subscription});
+
+  final SnNotificationPushSubscription subscription;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isDeleting = useState(false);
+    final colors = Theme.of(context).colorScheme;
+
+    Future<void> deleteSubscription() async {
+      final confirmed = await showConfirmAlert(
+        'settingsPushSubscriptionDeleteHint'.tr(),
+        'settingsPushSubscriptionDelete'.tr(),
+        icon: Symbols.delete,
+        isDanger: true,
+        confirmLabel: 'settingsPushSubscriptionDelete'.tr(),
+        cancelLabel: 'cancel'.tr(),
+      );
+      if (!confirmed || !context.mounted) return;
+      isDeleting.value = true;
+      try {
+        await ref
+            .read(solarNetworkClientProvider)
+            .notifications
+            .deleteSubscription(subscription.id);
+        final service = ref.read(solWattPushProvider);
+        if (service.registeredToken == subscription.deviceToken) {
+          service.markUnsubscribed();
+        }
+        if (context.mounted) {
+          Navigator.pop(context, true);
+          showSnackBar('settingsPushSubscriptionDeleted'.tr());
+        }
+      } catch (error) {
+        if (context.mounted) showErrorAlert(error);
+      } finally {
+        if (context.mounted) isDeleting.value = false;
+      }
+    }
+
+    return SheetScaffold(
+      titleText: 'settingsPushSubscriptionDetail'.tr(),
+      heightFactor: 0.5,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  _pushProviderIcon(subscription.provider),
+                  size: 32,
+                  color: colors.primary,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  _pushProviderLabel(subscription.provider),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                if (subscription.deviceName?.isNotEmpty == true) ...[
+                  const SizedBox(height: 4),
+                  Text(subscription.deviceName!),
+                ],
+                if (subscription.deviceId.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    subscription.deviceId,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: colors.outline),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Icon(
+                      subscription.isActivated
+                          ? Symbols.check_circle
+                          : Symbols.cancel,
+                      size: 16,
+                      color: subscription.isActivated
+                          ? colors.primary
+                          : colors.outline,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      subscription.isActivated
+                          ? 'settingsPushSubscriptionActive'.tr()
+                          : 'settingsPushSubscriptionInactive'.tr(),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: SolSpace.sm),
+          ListTile(
+            leading: Icon(Symbols.delete, color: colors.error),
+            title: Text(
+              'settingsPushSubscriptionDelete'.tr(),
+              style: TextStyle(color: colors.error),
+            ),
+            enabled: !isDeleting.value,
+            onTap: deleteSubscription,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PushSheetError extends StatelessWidget {
+  const _PushSheetError({required this.error, required this.onRetry});
+
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(error.toString(), textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: onRetry,
+              child: Text('settingsPushRetry'.tr()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _pushProviderLabel(SnNotificationPushSubscriptionProvider provider) =>
+    switch (provider) {
+      SnNotificationPushSubscriptionProvider.apple => 'Apple Push (APNs)',
+      SnNotificationPushSubscriptionProvider.fcm => 'Firebase Cloud Messaging',
+      SnNotificationPushSubscriptionProvider.sop => 'SOP',
+      SnNotificationPushSubscriptionProvider.unifiedPush => 'UnifiedPush',
+      SnNotificationPushSubscriptionProvider.appk => 'AppK',
+    };
+
+IconData _pushProviderIcon(SnNotificationPushSubscriptionProvider provider) =>
+    switch (provider) {
+      SnNotificationPushSubscriptionProvider.apple => Symbols.phone_iphone,
+      SnNotificationPushSubscriptionProvider.fcm => Symbols.android,
+      _ => Symbols.notifications,
+    };
 
 /// Tappable seed-color swatch; tapping the selected dot restores the default.
 class _AccentDot extends StatelessWidget {

@@ -89,6 +89,7 @@ enum SolWattPushRegistrationStatus {
   registering,
   registered,
   waitingForToken,
+  notRegistered,
   unavailable,
   unsupported,
   failed,
@@ -140,7 +141,13 @@ class SolWattPushService {
 
   Future<void>? _pending;
   bool _subscribed = false;
+  bool _unsubscribed = false;
+  String? _registeredToken;
   bool _listenersAttached = false;
+
+  /// Token most recently accepted by Metoer for this device, used to tell
+  /// whether a subscription removed from settings belongs to this device.
+  String? get registeredToken => _registeredToken;
 
   SolWattPushRegistrationStatus get initialStatus {
     if (!firebaseSupported()) {
@@ -156,6 +163,8 @@ class SolWattPushService {
         ? SolWattPushRegistrationStatus.unavailable
         : _subscribed
         ? SolWattPushRegistrationStatus.registered
+        : _unsubscribed
+        ? SolWattPushRegistrationStatus.notRegistered
         : signedIn
         ? SolWattPushRegistrationStatus.unknown
         : SolWattPushRegistrationStatus.notSignedIn;
@@ -164,7 +173,19 @@ class SolWattPushService {
 
   void markNotSignedIn() {
     _subscribed = false;
+    _unsubscribed = false;
+    _registeredToken = null;
     refreshStatus(signedIn: false);
+  }
+
+  /// Clears this session's registration after the device's server-side
+  /// subscription is removed from settings, so the status tile reports it as
+  /// unregistered and Retry can register the device again.
+  void markUnsubscribed() {
+    _subscribed = false;
+    _unsubscribed = true;
+    _registeredToken = null;
+    onStatusChanged?.call(SolWattPushRegistrationStatus.notRegistered);
   }
 
   /// Registers this device. A normal call is idempotent for the current
@@ -194,6 +215,7 @@ class SolWattPushService {
       return Future.value();
     }
     if (_pending != null) return _pending!;
+    _unsubscribed = false;
     debugPrint(
       '[SolWattPush] Starting ${Platform.operatingSystem} registration.',
     );
@@ -207,6 +229,7 @@ class SolWattPushService {
     try {
       final registered = await _register();
       _subscribed = registered;
+      if (!registered) _registeredToken = null;
       debugPrint(
         registered
             ? '[SolWattPush] Server accepted the push subscription.'
@@ -262,6 +285,7 @@ class SolWattPushService {
           SnNotificationPushSubscriptionProvider.fcm,
           deviceName,
         );
+        _registeredToken = token;
         return true;
       }
       return false;
@@ -283,6 +307,7 @@ class SolWattPushService {
         SnNotificationPushSubscriptionProvider.apple,
         deviceName,
       );
+      _registeredToken = apnsToken;
       return true;
     }
     return false;
@@ -309,6 +334,7 @@ class SolWattPushService {
 
     FirebaseMessaging.instance.onTokenRefresh.listen((token) async {
       debugPrint('[SolWattPush] Token refresh received.');
+      _unsubscribed = false;
       onStatusChanged?.call(SolWattPushRegistrationStatus.registering);
       try {
         var registered = false;
@@ -320,6 +346,7 @@ class SolWattPushService {
             deviceName,
           );
           registered = token.isNotEmpty;
+          _registeredToken = registered ? token : null;
         } else {
           final apnsToken = await _apnsTokenWithRetry();
           if (apnsToken != null && apnsToken.isNotEmpty) {
@@ -328,7 +355,10 @@ class SolWattPushService {
               SnNotificationPushSubscriptionProvider.apple,
               deviceName,
             );
+            _registeredToken = apnsToken;
             registered = true;
+          } else {
+            _registeredToken = null;
           }
         }
         _subscribed = registered;
@@ -359,7 +389,8 @@ class SolWattPushService {
       // the OS payload or the background handler instead.
       final data = message.data;
       final title = data['title']?.toString() ?? 'SolWatt';
-      final body = data['body']?.toString() ?? data['content']?.toString() ?? '';
+      final body =
+          data['body']?.toString() ?? data['content']?.toString() ?? '';
       if (title == 'SolWatt' && body.isEmpty) return;
       onNotification();
     });
@@ -393,6 +424,21 @@ class SolWattPushService {
     return 'SolWatt device';
   }
 }
+
+/// Push subscriptions registered for this account on the SolWatt tenant.
+/// Settings lists and deletes them; the list is scoped to the SolWatt app id
+/// so another Solar app's subscriptions on the same account stay hidden.
+final solWattPushSubscriptionsProvider =
+    FutureProvider.autoDispose<List<SnNotificationPushSubscription>>((
+      ref,
+    ) async {
+      final session = await ref.watch(authSessionProvider.future);
+      if (session == null) return const [];
+      return ref
+          .watch(solarNetworkClientProvider)
+          .notifications
+          .getSubscriptions(app: kNotificationTenantAppId);
+    });
 
 class SolWattPushStatusNotifier
     extends Notifier<SolWattPushRegistrationStatus> {

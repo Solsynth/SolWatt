@@ -22,28 +22,31 @@ class _CapturingInterceptor extends Interceptor {
 
 void main() {
   group('registerSolWattPushSubscription', () {
-    test('reports an Apple device token as a SolWatt APNs subscription', () async {
-      final interceptor = _CapturingInterceptor();
-      final client = SolarNetworkClient.fromDio(
-        Dio(BaseOptions(baseUrl: 'https://example.com'))
-          ..interceptors.add(interceptor),
-      );
+    test(
+      'reports an Apple device token as a SolWatt APNs subscription',
+      () async {
+        final interceptor = _CapturingInterceptor();
+        final client = SolarNetworkClient.fromDio(
+          Dio(BaseOptions(baseUrl: 'https://example.com'))
+            ..interceptors.add(interceptor),
+        );
 
-      await registerSolWattPushSubscription(
-        client,
-        deviceToken: 'apns-token',
-        provider: SnNotificationPushSubscriptionProvider.apple,
-        deviceName: 'dev.solsynth.solarwatt host',
-      );
+        await registerSolWattPushSubscription(
+          client,
+          deviceToken: 'apns-token',
+          provider: SnNotificationPushSubscriptionProvider.apple,
+          deviceName: 'dev.solsynth.solarwatt host',
+        );
 
-      final request = interceptor.requests.single;
-      expect(request.method, 'PUT');
-      expect(request.path, '/metoer/notifications/subscription');
-      expect(request.data['device_token'], 'apns-token');
-      expect(request.data['provider'], 0); // apple = APNs
-      expect(request.data['device_name'], 'dev.solsynth.solarwatt host');
-      expect(request.data['app_id'], kNotificationTenantAppId);
-    });
+        final request = interceptor.requests.single;
+        expect(request.method, 'PUT');
+        expect(request.path, '/metoer/notifications/subscription');
+        expect(request.data['device_token'], 'apns-token');
+        expect(request.data['provider'], 0); // apple = APNs
+        expect(request.data['device_name'], 'dev.solsynth.solarwatt host');
+        expect(request.data['app_id'], kNotificationTenantAppId);
+      },
+    );
 
     test('reports an FCM token as a SolWatt FCM subscription', () async {
       final interceptor = _CapturingInterceptor();
@@ -70,9 +73,7 @@ void main() {
     'push provider defers status mutation until after initialization',
     () async {
       final container = ProviderContainer(
-        overrides: [
-          authSessionProvider.overrideWith((ref) async => null),
-        ],
+        overrides: [authSessionProvider.overrideWith((ref) async => null)],
       );
       addTearDown(container.dispose);
 
@@ -92,4 +93,18 @@ void main() {
       );
     },
   );
+
+  test('markUnsubscribed reports the device as no longer registered', () {
+    final statuses = <SolWattPushRegistrationStatus>[];
+    final service = SolWattPushService(
+      clientProvider: () => throw UnimplementedError(),
+      onNotification: () {},
+      onStatusChanged: statuses.add,
+    );
+
+    service.markUnsubscribed();
+
+    expect(statuses, [SolWattPushRegistrationStatus.notRegistered]);
+    expect(service.registeredToken, isNull);
+  });
 }
