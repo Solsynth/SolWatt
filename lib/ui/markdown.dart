@@ -28,12 +28,12 @@ class MarkdownTextContent extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final base = MarkdownStyleSheet.fromTheme(theme);
-    final hairline = 1 / MediaQuery.devicePixelRatioOf(context);
 
     return MarkdownBody(
       data: content,
       selectable: selectable,
       softLineBreak: true,
+      builders: {'hr': _MarkdownRuleBuilder()},
       styleSheet: base.copyWith(
         a: base.a?.copyWith(color: scheme.primary),
         p: textStyle ?? base.p,
@@ -51,11 +51,6 @@ class MarkdownTextContent extends StatelessWidget {
           borderRadius: const BorderRadius.all(Radius.circular(8)),
         ),
         codeblockPadding: const EdgeInsets.all(8),
-        horizontalRuleDecoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: scheme.outline, width: hairline),
-          ),
-        ),
       ),
       onTapLink: (text, href, title) => _openLink(href, text),
       imageBuilder: (uri, title, alt) => _buildImage(context, uri, alt),
@@ -93,6 +88,32 @@ class MarkdownTextContent extends StatelessWidget {
           errorBuilder: (_, _, _) =>
               _MarkdownImageFallback(alt: alt ?? 'Image unavailable'),
         ),
+      ),
+    );
+  }
+}
+
+/// A thematic break is a soft tonal bar, never a hairline rule.
+class _MarkdownRuleBuilder extends MarkdownElementBuilder {
+  @override
+  bool isBlockElement() => true;
+
+  @override
+  Widget? visitElementAfterWithContext(
+    BuildContext context,
+    dynamic element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: const SizedBox(height: 4, width: double.infinity),
       ),
     );
   }

@@ -30,7 +30,8 @@ class WorkspaceDetailPage extends ConsumerStatefulWidget {
   final String slug;
 
   @override
-  ConsumerState<WorkspaceDetailPage> createState() => _WorkspaceDetailPageState();
+  ConsumerState<WorkspaceDetailPage> createState() =>
+      _WorkspaceDetailPageState();
 }
 
 class _WorkspaceDetailPageState extends ConsumerState<WorkspaceDetailPage> {
@@ -66,10 +67,8 @@ class _WorkspaceDetailPageState extends ConsumerState<WorkspaceDetailPage> {
         ),
         child: workspaces.when(
           loading: () => const PageLoading(),
-          error: (error, _) => PageError(
-            message: 'workspaceLoadError'.tr(),
-            onRetry: _refresh,
-          ),
+          error: (error, _) =>
+              PageError(message: 'workspaceLoadError'.tr(), onRetry: _refresh),
           data: (items) {
             final value = _workspaceBySlug(items, widget.slug);
             if (value == null) {
@@ -132,10 +131,7 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
     return ListView(
       padding: const EdgeInsets.only(top: 16, bottom: 32),
       children: [
-        _Panel(
-          padding: EdgeInsets.zero,
-          child: _identity(workspace, isActive),
-        ),
+        _Panel(padding: EdgeInsets.zero, child: _identity(workspace, isActive)),
         const SizedBox(height: 12),
         _Panel(child: _actionRow(workspace)),
         const SizedBox(height: 12),
@@ -165,9 +161,7 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
       children: [
         if (background != null)
           ClipRRect(
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(12),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
             child: SizedBox(
               height: 140,
               width: double.infinity,
@@ -443,61 +437,62 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
     );
   }
 
-  Widget _membersSection(Workspace workspace) => FutureBuilder<List<WorkspaceMember>>(
-    future: _members,
-    builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done) {
-        return const Padding(
-          padding: EdgeInsets.symmetric(vertical: 16),
-          child: Center(child: CircularProgressIndicator()),
-        );
-      }
-      if (snapshot.hasError) {
-        return _InlineError(
-          message: 'couldNotLoadMembers'.tr(),
-          onRetry: () => setState(_reloadMembers),
-        );
-      }
-      final members = snapshot.data ?? const <WorkspaceMember>[];
-      if (members.isEmpty) {
-        return _InlineEmpty(
-          icon: Symbols.group,
-          message: 'noMembers'.tr(),
-          description: 'noWorkspaceMembersAvailable'.tr(),
-        );
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'workspaceMemberCount'.tr(
-              namedArgs: {'count': '${members.length}'},
-            ),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+  Widget _membersSection(Workspace workspace) =>
+      FutureBuilder<List<WorkspaceMember>>(
+        future: _members,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          if (snapshot.hasError) {
+            return _InlineError(
+              message: 'couldNotLoadMembers'.tr(),
+              onRetry: () => setState(_reloadMembers),
+            );
+          }
+          final members = snapshot.data ?? const <WorkspaceMember>[];
+          if (members.isEmpty) {
+            return _InlineEmpty(
+              icon: Symbols.group,
+              message: 'noMembers'.tr(),
+              description: 'noWorkspaceMembersAvailable'.tr(),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final member in members.take(5))
-                _MemberChip(member: member),
-              if (members.length > 5)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    '+${members.length - 5}',
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
+              Text(
+                'workspaceMemberCount'.tr(
+                  namedArgs: {'count': '${members.length}'},
                 ),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final member in members.take(5))
+                    _MemberChip(member: member),
+                  if (members.length > 5)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        '+${members.length - 5}',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                    ),
+                ],
+              ),
             ],
-          ),
-        ],
+          );
+        },
       );
-    },
-  );
 }
 
 class _MemberChip extends StatelessWidget {
@@ -540,16 +535,12 @@ class _MemberChip extends StatelessWidget {
                   member.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: text.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
               Text(
                 _roleName(member.role),
-                style: text.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -779,12 +770,13 @@ class _MailTabState extends ConsumerState<_MailTab> {
                 : Column(
                     children: [
                       for (var i = 0; i < data.mailboxes.length; i++) ...[
-                        if (i > 0) const Divider(height: 1),
-                        _MailboxTile(
-                          mailbox: data.mailboxes[i],
-                          mailHost: data.mailHost,
-                          onTap: () =>
-                              _openRouting(data, data.mailboxes[i]),
+                        if (i > 0) const SizedBox(height: 6),
+                        _PanelIsland(
+                          child: _MailboxTile(
+                            mailbox: data.mailboxes[i],
+                            mailHost: data.mailHost,
+                            onTap: () => _openRouting(data, data.mailboxes[i]),
+                          ),
                         ),
                       ],
                     ],
@@ -819,15 +811,17 @@ class _MailTabState extends ConsumerState<_MailTab> {
                 : Column(
                     children: [
                       for (var i = 0; i < credentials.length; i++) ...[
-                        if (i > 0) const Divider(height: 1),
-                        _CredentialTile(
-                          credential: credentials[i],
-                          mailbox: _mailboxById(
-                            data.mailboxes,
-                            credentials[i].mailboxId,
+                        if (i > 0) const SizedBox(height: 6),
+                        _PanelIsland(
+                          child: _CredentialTile(
+                            credential: credentials[i],
+                            mailbox: _mailboxById(
+                              data.mailboxes,
+                              credentials[i].mailboxId,
+                            ),
+                            mailHost: data.mailHost,
+                            onRevoke: () => _revokeCredential(credentials[i]),
                           ),
-                          mailHost: data.mailHost,
-                          onRevoke: () => _revokeCredential(credentials[i]),
                         ),
                       ],
                     ],
@@ -848,11 +842,15 @@ class _MailTabState extends ConsumerState<_MailTab> {
                   )
                 : Column(
                     children: [
-                      for (final domain in data.domains)
-                        _DomainTile(
-                          domain: domain,
-                          onRefresh: () => _refreshDomain(domain),
+                      for (final (i, domain) in data.domains.indexed) ...[
+                        if (i > 0) const SizedBox(height: 6),
+                        _PanelIsland(
+                          child: _DomainTile(
+                            domain: domain,
+                            onRefresh: () => _refreshDomain(domain),
+                          ),
                         ),
+                      ],
                     ],
                   ),
           ),
@@ -1028,10 +1026,7 @@ class _DomainTile extends StatelessWidget {
         if (domain.dnsRecords.isNotEmpty) ...[
           Align(
             alignment: Alignment.centerLeft,
-            child: Text(
-              'workspaceDnsRecords'.tr(),
-              style: text.labelLarge,
-            ),
+            child: Text('workspaceDnsRecords'.tr(), style: text.labelLarge),
           ),
           const SizedBox(height: 6),
           for (final record in domain.dnsRecords) _DnsRecordRow(record: record),
@@ -1346,9 +1341,6 @@ class _MailboxRoutingSheetState extends ConsumerState<_MailboxRoutingSheet> {
             decoration: InputDecoration(
               isDense: true,
               labelText: 'customDomain'.tr(),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
             ),
             items: [
               for (final domain in verifiedDomains)
@@ -1363,20 +1355,12 @@ class _MailboxRoutingSheetState extends ConsumerState<_MailboxRoutingSheet> {
             decoration: InputDecoration(
               labelText: 'aliasLocalPart'.tr(),
               hintText: 'aliasLocalPartHint'.tr(),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
             ),
           ),
           const SizedBox(height: 10),
           TextField(
             controller: _aliasName,
-            decoration: InputDecoration(
-              labelText: 'name'.tr(),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
+            decoration: InputDecoration(labelText: 'name'.tr()),
           ),
           const SizedBox(height: 10),
           Align(
@@ -1409,8 +1393,9 @@ class _MailboxRoutingSheetState extends ConsumerState<_MailboxRoutingSheet> {
   Widget _forwardingBlock(_RoutingData data) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final selectedAliasId =
-        data.aliases.any((alias) => alias.id == _aliasId) ? _aliasId : null;
+    final selectedAliasId = data.aliases.any((alias) => alias.id == _aliasId)
+        ? _aliasId
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1423,13 +1408,7 @@ class _MailboxRoutingSheetState extends ConsumerState<_MailboxRoutingSheet> {
           DropdownButtonFormField<String>(
             initialValue: selectedAliasId,
             isExpanded: true,
-            decoration: InputDecoration(
-              isDense: true,
-              labelText: 'alias'.tr(),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
+            decoration: InputDecoration(isDense: true, labelText: 'alias'.tr()),
             items: [
               for (final alias in data.aliases)
                 DropdownMenuItem(value: alias.id, child: Text(alias.address)),
@@ -1443,9 +1422,6 @@ class _MailboxRoutingSheetState extends ConsumerState<_MailboxRoutingSheet> {
             decoration: InputDecoration(
               labelText: 'forwardTo'.tr(),
               hintText: 'forwardToHint'.tr(),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -1468,7 +1444,10 @@ class _MailboxRoutingSheetState extends ConsumerState<_MailboxRoutingSheet> {
         ],
         const SizedBox(height: 10),
         if (data.forwardings.isEmpty)
-          _InlineEmpty(icon: Symbols.forward_to_inbox, message: 'noForwarding'.tr())
+          _InlineEmpty(
+            icon: Symbols.forward_to_inbox,
+            message: 'noForwarding'.tr(),
+          )
         else
           for (final forwarding in data.forwardings)
             _ForwardingRow(
@@ -1530,9 +1509,7 @@ class _AliasRow extends StatelessWidget {
                   alias.address,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: text.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 if (name != null && name.isNotEmpty)
                   Text(
@@ -1584,9 +1561,7 @@ class _ForwardingRow extends StatelessWidget {
                   forwarding.destination,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: text.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 Text(
                   alias?.address ?? forwarding.aliasId,
@@ -1640,14 +1615,11 @@ class _CreateMailboxSheetState extends ConsumerState<_CreateMailboxSheet> {
     final address = _address.text.trim();
     if (address.isEmpty) return;
     final name = _name.text.trim();
-    Navigator.pop(
-      context,
-      (
-        address: address,
-        name: name.isEmpty ? null : name,
-        isDefault: _isDefault,
-      ),
-    );
+    Navigator.pop(context, (
+      address: address,
+      name: name.isEmpty ? null : name,
+      isDefault: _isDefault,
+    ));
   }
 
   @override
@@ -1671,20 +1643,12 @@ class _CreateMailboxSheetState extends ConsumerState<_CreateMailboxSheet> {
             decoration: InputDecoration(
               labelText: 'mailboxAddress'.tr(),
               helperText: helper,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
             ),
           ),
           const SizedBox(height: 16),
           TextField(
             controller: _name,
-            decoration: InputDecoration(
-              labelText: 'mailboxName'.tr(),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
+            decoration: InputDecoration(labelText: 'mailboxName'.tr()),
           ),
           const SizedBox(height: 8),
           SwitchListTile(
@@ -1785,13 +1749,7 @@ class _CreateCredentialSheetState
         DropdownButtonFormField<String>(
           initialValue: _selectedMailboxId,
           isExpanded: true,
-          decoration: InputDecoration(
-            isDense: true,
-            labelText: 'mailbox'.tr(),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
+          decoration: InputDecoration(isDense: true, labelText: 'mailbox'.tr()),
           items: [
             for (final mailbox in widget.mailboxes)
               DropdownMenuItem(
@@ -1807,9 +1765,6 @@ class _CreateCredentialSheetState
           decoration: InputDecoration(
             labelText: 'credentialLabel'.tr(),
             hintText: 'credentialLabelHint'.tr(),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -1936,9 +1891,6 @@ class _CreateDomainSheetState extends ConsumerState<_CreateDomainSheet> {
                 labelText: 'customDomain'.tr(),
                 hintText: 'example.com',
                 helperText: 'workspaceDomainDnsHint'.tr(),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
               ),
             ),
             const Spacer(),
@@ -1985,11 +1937,7 @@ class _FlywheelTabState extends ConsumerState<_FlywheelTab> {
   }
 
   Future<void> _openApp(FlywheelOwnerApp app) async {
-    await showFlywheelApp(
-      context,
-      workspaceId: widget.workspace.id,
-      app: app,
-    );
+    await showFlywheelApp(context, workspaceId: widget.workspace.id, app: app);
     if (mounted) setState(_reload);
   }
 
@@ -2031,10 +1979,12 @@ class _FlywheelTabState extends ConsumerState<_FlywheelTab> {
             child: Column(
               children: [
                 for (var i = 0; i < apps.length; i++) ...[
-                  if (i > 0) const Divider(height: 1),
-                  _FlywheelAppTile(
-                    app: apps[i],
-                    onTap: () => _openApp(apps[i]),
+                  if (i > 0) const SizedBox(height: 6),
+                  _PanelIsland(
+                    child: _FlywheelAppTile(
+                      app: apps[i],
+                      onTap: () => _openApp(apps[i]),
+                    ),
                   ),
                 ],
               ],
@@ -2127,11 +2077,31 @@ class _Panel extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => Card.outlined(
+  Widget build(BuildContext context) => Card(
     margin: EdgeInsets.zero,
     clipBehavior: Clip.antiAlias,
     child: Padding(padding: padding, child: child),
   );
+}
+
+/// Tonal island for a row nested inside a low-tonal panel.
+class _PanelIsland extends StatelessWidget {
+  const _PanelIsland({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
 }
 
 class _TitledPanel extends StatelessWidget {
@@ -2142,7 +2112,7 @@ class _TitledPanel extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Card.outlined(
+  Widget build(BuildContext context) => Card(
     margin: EdgeInsets.zero,
     clipBehavior: Clip.antiAlias,
     child: Column(

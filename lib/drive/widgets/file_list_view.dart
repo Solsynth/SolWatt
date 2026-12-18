@@ -736,10 +736,7 @@ class FileListView extends HookConsumerWidget {
       color: scheme.onSurface,
     );
 
-    Widget buildCrumbPill({
-      required Widget child,
-      VoidCallback? onTap,
-    }) {
+    Widget buildCrumbPill({required Widget child, VoidCallback? onTap}) {
       return InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
@@ -1064,12 +1061,8 @@ class FileListView extends HookConsumerWidget {
         if (modeValue == FileListMode.unindexed && recycled.value)
           _buildClearRecycledButton(ref).padding(horizontal: 8),
 
-        // Divider below filters / path chrome — list, columns, waterfall.
-        Divider(
-          height: 1,
-          thickness: 1,
-          color: Theme.of(context).colorScheme.outlineVariant.withOpacity(0.55),
-        ),
+        // Gap below filters / path chrome — list, columns, waterfall.
+        const Gap(6),
 
         // Reserved 2px slot — no layout jump when refresh starts/stops.
         SizedBox(
@@ -1904,7 +1897,6 @@ class FileListView extends HookConsumerWidget {
             PopupMenuItem(value: 'share', child: Text('share'.tr())),
             PopupMenuItem(value: 'copyLink', child: Text('copyLink'.tr())),
             PopupMenuItem(value: 'fileInfo', child: Text('fileInfoTitle'.tr())),
-            const PopupMenuDivider(),
             PopupMenuItem(value: 'delete', child: Text('delete'.tr())),
             PopupMenuItem(value: 'more', child: Text('more'.tr())),
           ],
@@ -2033,10 +2025,10 @@ class FileListView extends HookConsumerWidget {
                     child: IgnorePointer(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          border: Border.all(
-                            color: colorScheme.primary,
-                            width: 3,
+                          color: colorScheme.primaryContainer.withValues(
+                            alpha: 0.35,
                           ),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                     ),
@@ -2144,10 +2136,9 @@ class FileListView extends HookConsumerWidget {
                             child: IgnorePointer(
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  border: Border.all(
-                                    color: colorScheme.primary,
-                                    width: 3,
-                                  ),
+                                  color: colorScheme.primaryContainer
+                                      .withValues(alpha: 0.35),
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
                             ),
@@ -3162,17 +3153,18 @@ class _DriveColumnBrowser extends HookConsumerWidget {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.only(left: 8, right: 8),
           itemCount: paths.length,
-          separatorBuilder: (_, _) => VerticalDivider(
-            width: 1,
-            thickness: 1,
-            color: theme.colorScheme.outlineVariant.withOpacity(0.55),
-          ),
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
           itemBuilder: (context, columnIndex) {
             final columnPath = paths[columnIndex];
             final selectedName = _selectedNameAtDepth(path, columnIndex);
             final isLastColumn = columnIndex == paths.length - 1;
-            return SizedBox(
+            return Container(
               width: width,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(16),
+              ),
               child: _DriveColumnPane(
                 query: DriveBrowserPathKey(
                   path: columnPath,
@@ -3807,7 +3799,6 @@ class _FileListLeadingPreview extends HookConsumerWidget {
       height: 52,
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerHighest,
-        border: Border.all(color: colorScheme.outlineVariant.withOpacity(0.7)),
         borderRadius: BorderRadius.circular(10),
       ),
       child: ClipRRect(borderRadius: BorderRadius.circular(10), child: preview),
@@ -3917,41 +3908,58 @@ class _FolderSelectorSheet extends HookConsumerWidget {
                       ),
                     ),
                     SliverToBoxAdapter(
-                      child: ListTile(
-                        leading: Icon(
-                          Symbols.create_new_folder,
-                          color: Theme.of(context).colorScheme.primary,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                        child: Material(
+                          color: Theme.of(context).colorScheme.surfaceContainer,
+                          borderRadius: BorderRadius.circular(12),
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            leading: Icon(
+                              Symbols.create_new_folder,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            title: Text('moveHere'.tr()),
+                            subtitle: currentPath.value == '/'
+                                ? Text('rootDirectory'.tr())
+                                : Text(currentPath.value),
+                            trailing: const Icon(Symbols.check_circle),
+                            onTap: () {
+                              Navigator.pop(context, currentPath.value);
+                            },
+                          ),
                         ),
-                        title: Text('moveHere'.tr()),
-                        subtitle: currentPath.value == '/'
-                            ? Text('rootDirectory'.tr())
-                            : Text(currentPath.value),
-                        trailing: const Icon(Symbols.check_circle),
-                        onTap: () {
-                          Navigator.pop(context, currentPath.value);
-                        },
                       ),
                     ),
                     if (currentPath.value != '/') ...[
                       SliverToBoxAdapter(
-                        child: ListTile(
-                          leading: const Icon(Symbols.arrow_upward),
-                          title: Text('parentFolder'.tr()),
-                          onTap: () {
-                            final parts = currentPath.value
-                                .split('/')
-                                .where((p) => p.isNotEmpty)
-                                .toList();
-                            if (parts.length <= 1) {
-                              currentPath.value = '/';
-                            } else {
-                              currentPath.value =
-                                  '/${parts.sublist(0, parts.length - 1).join('/')}';
-                            }
-                          },
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                          child: Material(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainer,
+                            borderRadius: BorderRadius.circular(12),
+                            clipBehavior: Clip.antiAlias,
+                            child: ListTile(
+                              leading: const Icon(Symbols.arrow_upward),
+                              title: Text('parentFolder'.tr()),
+                              onTap: () {
+                                final parts = currentPath.value
+                                    .split('/')
+                                    .where((p) => p.isNotEmpty)
+                                    .toList();
+                                if (parts.length <= 1) {
+                                  currentPath.value = '/';
+                                } else {
+                                  currentPath.value =
+                                      '/${parts.sublist(0, parts.length - 1).join('/')}';
+                                }
+                              },
+                            ),
+                          ),
                         ),
                       ),
-                      const SliverToBoxAdapter(child: Divider(height: 1)),
                     ],
                     SliverPadding(
                       padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -3961,31 +3969,41 @@ class _FolderSelectorSheet extends HookConsumerWidget {
                           if (index == data.length) return footer;
                           return data[index].map(
                             file: (fileItem) => const SizedBox.shrink(),
-                            folder: (folderItem) => ListTile(
-                              leading: Icon(
-                                Symbols.folder,
+                            folder: (folderItem) => Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Material(
                                 color: Theme.of(
                                   context,
-                                ).colorScheme.primaryFixedDim,
+                                ).colorScheme.surfaceContainer,
+                                borderRadius: BorderRadius.circular(12),
+                                clipBehavior: Clip.antiAlias,
+                                child: ListTile(
+                                  leading: Icon(
+                                    Symbols.folder,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primaryFixedDim,
+                                  ),
+                                  title: Text(
+                                    folderItem.file.name.isEmpty
+                                        ? 'untitled'.tr()
+                                        : folderItem.file.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  subtitle: Text('folder'.tr()),
+                                  trailing: const Icon(
+                                    Symbols.chevron_right,
+                                    size: 20,
+                                  ),
+                                  onTap: () {
+                                    final newPath = currentPath.value == '/'
+                                        ? '/${folderItem.file.name}'
+                                        : '${currentPath.value}/${folderItem.file.name}';
+                                    currentPath.value = newPath;
+                                  },
+                                ),
                               ),
-                              title: Text(
-                                folderItem.file.name.isEmpty
-                                    ? 'untitled'.tr()
-                                    : folderItem.file.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              subtitle: Text('folder'.tr()),
-                              trailing: const Icon(
-                                Symbols.chevron_right,
-                                size: 20,
-                              ),
-                              onTap: () {
-                                final newPath = currentPath.value == '/'
-                                    ? '/${folderItem.file.name}'
-                                    : '${currentPath.value}/${folderItem.file.name}';
-                                currentPath.value = newPath;
-                              },
                             ),
                             unindexedFile: (unindexedFileItem) =>
                                 const SizedBox.shrink(),
@@ -4362,8 +4380,7 @@ class _DriveFolderDropTarget extends StatelessWidget {
         return DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: theme.colorScheme.primary, width: 2),
-            color: theme.colorScheme.primaryContainer.withOpacity(0.35),
+            color: theme.colorScheme.primaryContainer.withValues(alpha: 0.45),
           ),
           child: child,
         );
@@ -4392,8 +4409,7 @@ class _DrivePathDropTarget extends StatelessWidget {
         return DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: theme.colorScheme.primary, width: 1.5),
-            color: theme.colorScheme.primaryContainer.withOpacity(0.4),
+            color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
           ),
           child: child,
         );
@@ -4666,13 +4682,8 @@ class _DriveGridCard extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: isSelected
                                     ? scheme.primary
-                                    : scheme.surface.withValues(alpha: 0.85),
+                                    : scheme.surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? scheme.primary
-                                      : scheme.outlineVariant,
-                                ),
                               ),
                               child: SizedBox(
                                 width: 20,

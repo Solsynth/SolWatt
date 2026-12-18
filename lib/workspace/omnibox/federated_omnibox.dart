@@ -129,10 +129,6 @@ class _FederatedOmniboxDialogState
                       icon: const Icon(Symbols.close_rounded, size: 18),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(SolRadius.sm),
-                      borderSide: BorderSide.none,
-                    ),
                     isDense: true,
                   ),
                 ),

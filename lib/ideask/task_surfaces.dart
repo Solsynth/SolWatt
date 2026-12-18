@@ -51,9 +51,6 @@ class TaskCard extends ConsumerWidget {
       color: _raisedSurface(scheme, scheme.brightness),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(SolRadius.sm),
-        side: BorderSide(
-          color: attention?.withValues(alpha: 0.35) ?? scheme.outlineVariant,
-        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -218,7 +215,6 @@ class _TaskMenu extends ConsumerWidget {
         PopupMenuItem(value: 'open', child: Text('openTask'.tr())),
         PopupMenuItem(value: 'edit', child: Text('editTask'.tr())),
         PopupMenuItem(value: 'move', child: Text('moveToFolder'.tr())),
-        const PopupMenuDivider(),
         PopupMenuItem(
           value: 'delete',
           child: Text(
@@ -456,9 +452,7 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
               workspaceId: ref.watch(selectedWorkspaceProvider).value?.id,
             ),
           ],
-          const SizedBox(height: 24),
-          const Divider(),
-          const SizedBox(height: 12),
+          const SizedBox(height: 20),
           // Keyed by task id: the composer is per-task state and must not carry
           // a draft from the previously opened task.
           TaskCommentsSection(key: ValueKey(_task.id), taskId: _task.id),

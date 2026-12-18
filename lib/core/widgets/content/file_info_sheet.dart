@@ -53,13 +53,8 @@ class FileInfoSheet extends ConsumerWidget {
               margin: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: theme.colorScheme.outlineVariant.withValues(
-                    alpha: 0.55,
-                  ),
-                ),
+                color: theme.colorScheme.surfaceContainer,
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,7 +133,7 @@ class FileInfoSheet extends ConsumerWidget {
                       value: mimeTypeLabel,
                     ),
                   ),
-                  const SizedBox(height: 36, child: VerticalDivider()),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: _FileInfoMetric(
                       label: 'fileSize'.tr(),
@@ -146,7 +141,7 @@ class FileInfoSheet extends ConsumerWidget {
                     ),
                   ),
                   if (hash != null && hash.isNotEmpty) ...[
-                    const SizedBox(height: 36, child: VerticalDivider()),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: GestureDetector(
                         onLongPress: () {
@@ -166,263 +161,277 @@ class FileInfoSheet extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Symbols.tag),
-              title: Text('ID').tr(),
-              subtitle: Text(
-                item.id,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: tileHorizontalPadding,
-              ),
-              trailing: IconButton(
-                icon: const Icon(Icons.copy),
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: item.id));
-                  showSnackBar('fileIdCopied'.tr());
-                },
+            _FileInfoGroup(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Symbols.tag),
+                    title: Text('ID').tr(),
+                    subtitle: Text(
+                      item.id,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: tileHorizontalPadding,
+                    ),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.copy),
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: item.id));
+                        showSnackBar('fileIdCopied'.tr());
+                      },
+                    ),
+                  ),
+                  ListTile(
+                    leading: const Icon(Symbols.file_present),
+                    title: Text('Name').tr(),
+                    subtitle: Text(
+                      item.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: tileHorizontalPadding,
+                    ),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.copy),
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: item.name));
+                        showSnackBar('fileNameCopied'.tr());
+                      },
+                    ),
+                  ),
+                  if (file?.isFolder != true)
+                    ListTile(
+                      leading: const Icon(Symbols.launch),
+                      title: Text('openInBrowser').tr(),
+                      subtitle: Text('https://solian.app/files/${item.id}'),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: tileHorizontalPadding,
+                      ),
+                      onTap: () {
+                        launchUrlString(
+                          'https://solian.app/files/${item.id}',
+                          mode: LaunchMode.externalApplication,
+                        );
+                      },
+                    ),
+                ],
               ),
             ),
-            ListTile(
-              leading: const Icon(Symbols.file_present),
-              title: Text('Name').tr(),
-              subtitle: Text(
-                item.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: tileHorizontalPadding,
-              ),
-              trailing: IconButton(
-                icon: const Icon(Icons.copy),
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: item.name));
-                  showSnackBar('fileNameCopied'.tr());
-                },
-              ),
-            ),
-            if (file?.isFolder != true)
-              ListTile(
-                leading: const Icon(Symbols.launch),
-                title: Text('openInBrowser').tr(),
-                subtitle: Text('https://solian.app/files/${item.id}'),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: tileHorizontalPadding,
-                ),
-                onTap: () {
-                  launchUrlString(
-                    'https://solian.app/files/${item.id}',
-                    mode: LaunchMode.externalApplication,
-                  );
-                },
-              ),
             if (file != null) ...[
-              const Divider(height: 1),
-              if (file.usage case final usage?)
-                ListTile(
-                  leading: const Icon(Symbols.asterisk),
-                  title: Text('fileUsage').tr(),
-                  subtitle: Text(usage),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: tileHorizontalPadding,
-                  ),
-                ),
-              if (file.applicationType case final applicationType?)
-                ListTile(
-                  leading: const Icon(Symbols.category),
-                  title: Text('applicationType').tr(),
-                  subtitle: Text(applicationType),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: tileHorizontalPadding,
-                  ),
-                ),
-              ListTile(
-                leading: Icon(
-                  permissionStatus?.readable == true
-                      ? Symbols.lock_open
-                      : Symbols.lock,
-                  color: theme.colorScheme.primary,
-                ),
-                title: Text('permissions').tr(),
-                subtitle: Text(
-                  [
-                    permissionStatus == null
-                        ? 'public'.tr()
-                        : permissionStatus.visibility.tr(),
-                    if (permissionStatus?.inheritedFrom != null)
-                      'inheritedFromParent'.tr(),
-                  ].join(' · '),
-                ),
-                trailing: TextButton(
-                  onPressed: () => _showPermissionManager(context, ref, file),
-                  child: Text('manage').tr(),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: tileHorizontalPadding,
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Symbols.folder_copy),
-                title: const Text('children').tr(),
-                subtitle: Text(childrenCount.toString()),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: tileHorizontalPadding,
+              _FileInfoGroup(
+                child: Column(
+                  children: [
+                    if (file.usage case final usage?)
+                      ListTile(
+                        leading: const Icon(Symbols.asterisk),
+                        title: Text('fileUsage').tr(),
+                        subtitle: Text(usage),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: tileHorizontalPadding,
+                        ),
+                      ),
+                    if (file.applicationType case final applicationType?)
+                      ListTile(
+                        leading: const Icon(Symbols.category),
+                        title: Text('applicationType').tr(),
+                        subtitle: Text(applicationType),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: tileHorizontalPadding,
+                        ),
+                      ),
+                    ListTile(
+                      leading: Icon(
+                        permissionStatus?.readable == true
+                            ? Symbols.lock_open
+                            : Symbols.lock,
+                        color: theme.colorScheme.primary,
+                      ),
+                      title: Text('permissions').tr(),
+                      subtitle: Text(
+                        [
+                          permissionStatus == null
+                              ? 'public'.tr()
+                              : permissionStatus.visibility.tr(),
+                          if (permissionStatus?.inheritedFrom != null)
+                            'inheritedFromParent'.tr(),
+                        ].join(' · '),
+                      ),
+                      trailing: TextButton(
+                        onPressed: () =>
+                            _showPermissionManager(context, ref, file),
+                        child: Text('manage').tr(),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: tileHorizontalPadding,
+                      ),
+                    ),
+                    ListTile(
+                      leading: const Icon(Symbols.folder_copy),
+                      title: const Text('children').tr(),
+                      subtitle: Text(childrenCount.toString()),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: tileHorizontalPadding,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
             if (exifData is Map && exifData.isNotEmpty) ...[
-              const Divider(height: 1),
-              Theme(
-                data: theme.copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  tilePadding: const EdgeInsets.symmetric(
-                    horizontal: tileHorizontalPadding,
-                  ),
-                  title: Text(
-                    'exifData'.tr(),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+              _FileInfoGroup(
+                child: Theme(
+                  data: theme.copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    tilePadding: const EdgeInsets.symmetric(
+                      horizontal: tileHorizontalPadding,
                     ),
-                  ),
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ...exifData.entries.map(
-                          (entry) => ListTile(
-                            dense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: tileHorizontalPadding,
-                            ),
-                            title: Text(
-                              entry.key.contains('-')
-                                  ? entry.key.split('-').last
-                                  : entry.key,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w500,
+                    title: Text(
+                      'exifData'.tr(),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ...exifData.entries.map(
+                            (entry) => ListTile(
+                              dense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: tileHorizontalPadding,
                               ),
-                            ).bold(),
-                            subtitle: Text(
-                              '${entry.value}'.isNotEmpty
-                                  ? '${entry.value}'
-                                  : 'N/A',
-                              style: theme.textTheme.bodyMedium,
+                              title: Text(
+                                entry.key.contains('-')
+                                    ? entry.key.split('-').last
+                                    : entry.key,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ).bold(),
+                              subtitle: Text(
+                                '${entry.value}'.isNotEmpty
+                                    ? '${entry.value}'
+                                    : 'N/A',
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                              onTap: () {
+                                Clipboard.setData(
+                                  ClipboardData(text: '${entry.value}'),
+                                );
+                                showSnackBar('valueCopied'.tr());
+                              },
                             ),
-                            onTap: () {
-                              Clipboard.setData(
-                                ClipboardData(text: '${entry.value}'),
-                              );
-                              showSnackBar('valueCopied'.tr());
-                            },
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
             if (item.fileMeta.isNotEmpty) ...[
-              const Divider(height: 1),
-              Theme(
-                data: theme.copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  tilePadding: const EdgeInsets.symmetric(
-                    horizontal: tileHorizontalPadding,
-                  ),
-                  title: Text(
-                    'fileMetadata'.tr(),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+              _FileInfoGroup(
+                child: Theme(
+                  data: theme.copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    tilePadding: const EdgeInsets.symmetric(
+                      horizontal: tileHorizontalPadding,
                     ),
-                  ),
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ...item.fileMeta.entries.map(
-                          (entry) => ListTile(
-                            dense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: tileHorizontalPadding,
-                            ),
-                            title: Text(
-                              entry.key,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w500,
+                    title: Text(
+                      'fileMetadata'.tr(),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ...item.fileMeta.entries.map(
+                            (entry) => ListTile(
+                              dense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: tileHorizontalPadding,
                               ),
-                            ).bold(),
-                            subtitle: Text(
-                              jsonEncode(entry.value),
-                              style: theme.textTheme.bodyMedium,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
+                              title: Text(
+                                entry.key,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ).bold(),
+                              subtitle: Text(
+                                jsonEncode(entry.value),
+                                style: theme.textTheme.bodyMedium,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onTap: () {
+                                Clipboard.setData(
+                                  ClipboardData(text: jsonEncode(entry.value)),
+                                );
+                                showSnackBar('valueCopied'.tr());
+                              },
                             ),
-                            onTap: () {
-                              Clipboard.setData(
-                                ClipboardData(text: jsonEncode(entry.value)),
-                              );
-                              showSnackBar('valueCopied'.tr());
-                            },
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
             if (item.userMeta.isNotEmpty) ...[
-              const Divider(height: 1),
-              Theme(
-                data: theme.copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  tilePadding: const EdgeInsets.symmetric(
-                    horizontal: tileHorizontalPadding,
-                  ),
-                  title: Text(
-                    'userMetadata'.tr(),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+              _FileInfoGroup(
+                child: Theme(
+                  data: theme.copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    tilePadding: const EdgeInsets.symmetric(
+                      horizontal: tileHorizontalPadding,
                     ),
-                  ),
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ...item.userMeta.entries.map(
-                          (entry) => ListTile(
-                            dense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: tileHorizontalPadding,
-                            ),
-                            title: Text(
-                              entry.key,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w500,
+                    title: Text(
+                      'userMetadata'.tr(),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ...item.userMeta.entries.map(
+                            (entry) => ListTile(
+                              dense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: tileHorizontalPadding,
                               ),
-                            ).bold(),
-                            subtitle: Text(
-                              jsonEncode(entry.value),
-                              style: theme.textTheme.bodyMedium,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
+                              title: Text(
+                                entry.key,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ).bold(),
+                              subtitle: Text(
+                                jsonEncode(entry.value),
+                                style: theme.textTheme.bodyMedium,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onTap: () {
+                                Clipboard.setData(
+                                  ClipboardData(text: jsonEncode(entry.value)),
+                                );
+                                showSnackBar('valueCopied'.tr());
+                              },
                             ),
-                            onTap: () {
-                              Clipboard.setData(
-                                ClipboardData(text: jsonEncode(entry.value)),
-                              );
-                              showSnackBar('valueCopied'.tr());
-                            },
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -484,6 +493,26 @@ class _FileInfoBadge extends StatelessWidget {
   }
 }
 
+class _FileInfoGroup extends StatelessWidget {
+  final Widget child;
+
+  const _FileInfoGroup({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      child: Material(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
+    );
+  }
+}
+
 class _FileInfoMetric extends StatelessWidget {
   final String label;
   final String value;
@@ -493,30 +522,37 @@ class _FileInfoMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            letterSpacing: 0.4,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              letterSpacing: 0.4,
+            ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w800,
+          const SizedBox(height: 4),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -841,7 +877,7 @@ class FilePermissionEditorSheet extends HookConsumerWidget {
               label: Text('add').tr(),
             ),
           ),
-          const Divider(height: 24),
+          const SizedBox(height: 12),
           _PermissionSectionLabel(
             title: 'filePermissionCurrentRules'.tr(),
             trailing: '${workingItems.value.length}',

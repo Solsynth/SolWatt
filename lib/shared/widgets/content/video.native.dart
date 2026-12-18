@@ -335,7 +335,6 @@ class _VideoErrorWidget extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.grey[900],
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.red[700]!, width: 1),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -412,7 +411,6 @@ class _VideoErrorWidget extends StatelessWidget {
                       label: Text('copy'.tr()),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white70,
-                        side: const BorderSide(color: Colors.white30),
                       ),
                     ),
                   ],

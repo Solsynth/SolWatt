@@ -166,7 +166,9 @@ abstract final class SolWattShapes {
   static const small = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(SolRadius.sm)),
   );
-  static const medium = RoundedRectangleBorder(borderRadius: SolRadius.cardRadius);
+  static const medium = RoundedRectangleBorder(
+    borderRadius: SolRadius.cardRadius,
+  );
   static const large = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(SolRadius.xl)),
   );
@@ -255,22 +257,15 @@ ThemeData createSolWattTheme(
     borderRadius: SolRadius.controlRadius,
   );
 
-  // Inputs are tonal first: a soft filled shape defines the field, and only
-  // the focused/error states draw an outline. The resting border is an
-  // `OutlineInputBorder` with no side so the fill keeps its rounded shape
-  // instead of collapsing into a sharp rectangle.
+  // Fields are tonal: the filled shape alone defines the field. Every state
+  // carries no side, so focus and error read through the label/helper text
+  // and the cursor rather than a drawn edge.
   final inputBorder = OutlineInputBorder(
     borderRadius: SolRadius.inputRadius,
     borderSide: BorderSide.none,
   );
-  final focusedInputBorder = OutlineInputBorder(
-    borderRadius: SolRadius.inputRadius,
-    borderSide: BorderSide.none,
-  );
-  final errorInputBorder = OutlineInputBorder(
-    borderRadius: SolRadius.inputRadius,
-    borderSide: BorderSide(color: colorScheme.error),
-  );
+  final focusedInputBorder = inputBorder;
+  final errorInputBorder = inputBorder;
 
   final appBarForeground = colorScheme.onSurface;
 
@@ -300,7 +295,7 @@ ThemeData createSolWattTheme(
     cardTheme: CardThemeData(
       // A card is a slightly deeper sheet of the same warm paper. Separation
       // comes from tone, not from a shadow.
-      color: colorScheme.surfaceContainer,
+      color: colorScheme.surfaceContainerLow,
       surfaceTintColor: Colors.transparent,
       shadowColor: colorScheme.shadow.withValues(alpha: 0.12),
       elevation: 0,
@@ -331,15 +326,13 @@ ThemeData createSolWattTheme(
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
-      fillColor: colorScheme.surfaceContainerHigh.withValues(alpha: 0.7),
+      fillColor: colorScheme.surfaceContainerHigh,
       contentPadding: SolInsets.input,
       border: inputBorder,
       enabledBorder: inputBorder,
       focusedBorder: focusedInputBorder,
       errorBorder: errorInputBorder,
-      focusedErrorBorder: focusedInputBorder.copyWith(
-        borderSide: BorderSide(color: colorScheme.error, width: 1.5),
-      ),
+      focusedErrorBorder: errorInputBorder,
       disabledBorder: inputBorder,
       // Kept finite so multi-line fields inside scroll views stay bounded.
       prefixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 0),
@@ -383,11 +376,15 @@ ThemeData createSolWattTheme(
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
+      // Outlined buttons are tonal buttons now: the same shape and size, a
+      // soft surface fill instead of an outline.
       style: OutlinedButton.styleFrom(
         padding: SolInsets.control,
         minimumSize: const Size(64, SolSpace.control),
         shape: buttonShape,
-        side: BorderSide(color: colorScheme.outlineVariant),
+        side: BorderSide.none,
+        backgroundColor: colorScheme.surfaceContainerHigh,
+        foregroundColor: colorScheme.primary,
         animationDuration: const Duration(milliseconds: 180),
       ),
     ),
@@ -553,7 +550,8 @@ ThemeData createSolWattTheme(
       collapsedTextColor: onSurface,
     ),
     tabBarTheme: TabBarThemeData(
-      dividerColor: colorScheme.outlineVariant.withValues(alpha: 0.5),
+      dividerColor: Colors.transparent,
+      dividerHeight: 0,
       splashBorderRadius: BorderRadius.circular(SolRadius.sm),
       labelStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
       unselectedLabelStyle: textTheme.labelLarge?.copyWith(
@@ -632,18 +630,40 @@ ThemeData createSolWattTheme(
     ),
     checkboxTheme: CheckboxThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-      side: BorderSide(color: colorScheme.outline, width: 1.2),
+      side: BorderSide.none,
+      fillColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.disabled)) {
+          return colorScheme.onSurface.withValues(alpha: 0.12);
+        }
+        return states.contains(WidgetState.selected)
+            ? colorScheme.primary
+            : colorScheme.surfaceContainerHighest;
+      }),
+      checkColor: WidgetStatePropertyAll(colorScheme.onPrimary),
     ),
     switchTheme: SwitchThemeData(
-      trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.selected)) return Colors.transparent;
-        return colorScheme.outline;
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      trackColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.disabled)) {
+          return colorScheme.onSurface.withValues(alpha: 0.12);
+        }
+        return states.contains(WidgetState.selected)
+            ? colorScheme.primary
+            : colorScheme.surfaceContainerHighest;
+      }),
+      thumbColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.disabled)) {
+          return colorScheme.onSurface.withValues(alpha: 0.38);
+        }
+        return states.contains(WidgetState.selected)
+            ? colorScheme.onPrimary
+            : colorScheme.onSurfaceVariant;
       }),
     ),
-    dividerTheme: DividerThemeData(
-      color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-      thickness: 1,
-      space: SolSpace.lg,
+    dividerTheme: const DividerThemeData(
+      color: Colors.transparent,
+      thickness: 0,
+      space: 0,
     ),
     scrollbarTheme: ScrollbarThemeData(
       thickness: WidgetStateProperty.resolveWith(
@@ -825,28 +845,29 @@ TextTheme _solWattTextTheme(TextTheme base) {
 mui.ThemeData createSolWattForkTheme(ThemeData app, Color seedColor) {
   final brightness = app.brightness;
   final scheme = app.colorScheme;
-  final forkScheme = mui.ColorScheme.fromSeed(
-    seedColor: seedColor,
-    brightness: brightness,
-  ).copyWith(
-    surface: scheme.surface,
-    surfaceDim: scheme.surfaceDim,
-    surfaceBright: scheme.surfaceBright,
-    surfaceContainerLowest: scheme.surfaceContainerLowest,
-    surfaceContainer: scheme.surfaceContainer,
-    surfaceContainerLow: scheme.surfaceContainerLow,
-    surfaceContainerHigh: scheme.surfaceContainerHigh,
-    surfaceContainerHighest: scheme.surfaceContainerHighest,
-    onSurface: scheme.onSurface,
-    onSurfaceVariant: scheme.onSurfaceVariant,
-    outline: scheme.outline,
-    outlineVariant: scheme.outlineVariant,
-    inverseSurface: scheme.inverseSurface,
-    onInverseSurface: scheme.onInverseSurface,
-    surfaceTint: scheme.surfaceTint,
-    shadow: scheme.shadow,
-    scrim: scheme.scrim,
-  );
+  final forkScheme =
+      mui.ColorScheme.fromSeed(
+        seedColor: seedColor,
+        brightness: brightness,
+      ).copyWith(
+        surface: scheme.surface,
+        surfaceDim: scheme.surfaceDim,
+        surfaceBright: scheme.surfaceBright,
+        surfaceContainerLowest: scheme.surfaceContainerLowest,
+        surfaceContainer: scheme.surfaceContainer,
+        surfaceContainerLow: scheme.surfaceContainerLow,
+        surfaceContainerHigh: scheme.surfaceContainerHigh,
+        surfaceContainerHighest: scheme.surfaceContainerHighest,
+        onSurface: scheme.onSurface,
+        onSurfaceVariant: scheme.onSurfaceVariant,
+        outline: scheme.outline,
+        outlineVariant: scheme.outlineVariant,
+        inverseSurface: scheme.inverseSurface,
+        onInverseSurface: scheme.onInverseSurface,
+        surfaceTint: scheme.surfaceTint,
+        shadow: scheme.shadow,
+        scrim: scheme.scrim,
+      );
 
   return mui.ThemeData(
     brightness: brightness,
@@ -859,9 +880,9 @@ mui.ThemeData createSolWattForkTheme(ThemeData app, Color seedColor) {
     iconTheme: app.iconTheme,
     primaryIconTheme: app.primaryIconTheme,
     dividerTheme: mui.DividerThemeData(
-      color: scheme.outlineVariant,
-      thickness: 1,
-      space: 1,
+      color: Colors.transparent,
+      thickness: 0,
+      space: 0,
     ),
     visualDensity: mui.VisualDensity(
       horizontal: app.visualDensity.horizontal,

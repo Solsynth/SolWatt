@@ -901,13 +901,6 @@ class FileListScreen extends HookConsumerWidget {
                 border: searchBorder,
                 enabledBorder: searchBorder,
                 disabledBorder: searchBorder,
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(999),
-                  borderSide: BorderSide(
-                    color: scheme.primary.withValues(alpha: 0.6),
-                    width: 1,
-                  ),
-                ),
               ),
             ),
           ),
@@ -960,18 +953,7 @@ class FileListScreen extends HookConsumerWidget {
                   : null,
               tooltip: 'uploadFile'.tr(),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: SolSpace.sm),
-              child: SizedBox(
-                width: 1,
-                height: 20,
-                child: ColoredBox(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.outlineVariant.withValues(alpha: 0.55),
-                ),
-              ),
-            ),
+            const SizedBox(width: SolSpace.sm),
           ],
           IconButton(
             icon: Icon(
@@ -1357,9 +1339,6 @@ class FileListScreen extends HookConsumerWidget {
                 decoration: InputDecoration(
                   labelText: 'folderName'.tr(),
                   hintText: 'folderNameHint'.tr(),
-                  border: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(12)),
-                  ),
                 ),
                 autofocus: true,
                 enabled: !isCreating,
@@ -1595,10 +1574,7 @@ class _DriveEntryCard extends StatelessWidget {
 
     return Material(
       color: colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: colorScheme.outlineVariant.withOpacity(0.55)),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -1678,63 +1654,57 @@ class _DriveSelectionStatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final border = scheme.outlineVariant.withValues(alpha: 0.55);
 
     return Material(
       color: scheme.surfaceContainerLow,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: border)),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          8,
+          8,
+          8 + MediaQuery.paddingOf(context).bottom,
         ),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            8,
-            8,
-            8 + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: Row(
-            children: [
-              Icon(Symbols.select_check_box, size: 18, color: scheme.primary),
-              const Gap(12),
-              Expanded(
-                child: Text(
-                  selectionCount == 1
-                      ? 'fileSelected'.tr(args: [selectionCount.toString()])
-                      : 'filesSelected'.tr(args: [selectionCount.toString()]),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+        child: Row(
+          children: [
+            Icon(Symbols.select_check_box, size: 18, color: scheme.primary),
+            const Gap(12),
+            Expanded(
+              child: Text(
+                selectionCount == 1
+                    ? 'fileSelected'.tr(args: [selectionCount.toString()])
+                    : 'filesSelected'.tr(args: [selectionCount.toString()]),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              TextButton(
-                onPressed: onToggleSelectAll,
-                child: Text(
-                  allVisibleSelected ? 'deselectAll'.tr() : 'selectAll'.tr(),
-                ),
+            ),
+            TextButton(
+              onPressed: onToggleSelectAll,
+              child: Text(
+                allVisibleSelected ? 'deselectAll'.tr() : 'selectAll'.tr(),
               ),
-              if (onMove != null)
-                IconButton(
-                  onPressed: onMove,
-                  tooltip: 'moveToFolder'.tr(),
-                  icon: const Icon(Symbols.drive_file_move),
-                ),
+            ),
+            if (onMove != null)
               IconButton(
-                onPressed: onDownload,
-                tooltip: 'download'.tr(),
-                icon: const Icon(Symbols.download),
+                onPressed: onMove,
+                tooltip: 'moveToFolder'.tr(),
+                icon: const Icon(Symbols.drive_file_move),
               ),
-              IconButton(
-                onPressed: onDelete,
-                tooltip: 'delete'.tr(),
-                icon: const Icon(Symbols.delete),
-              ),
-              IconButton(
-                onPressed: onCancel,
-                tooltip: 'cancel'.tr(),
-                icon: const Icon(Symbols.close),
-              ),
-            ],
-          ),
+            IconButton(
+              onPressed: onDownload,
+              tooltip: 'download'.tr(),
+              icon: const Icon(Symbols.download),
+            ),
+            IconButton(
+              onPressed: onDelete,
+              tooltip: 'delete'.tr(),
+              icon: const Icon(Symbols.delete),
+            ),
+            IconButton(
+              onPressed: onCancel,
+              tooltip: 'cancel'.tr(),
+              icon: const Icon(Symbols.close),
+            ),
+          ],
         ),
       ),
     );

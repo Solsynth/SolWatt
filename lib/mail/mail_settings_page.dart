@@ -152,9 +152,6 @@ class _MailboxDropdownField extends StatelessWidget {
         isDense: true,
         labelText: 'mailbox'.tr(),
         prefixIcon: const Icon(Symbols.mail),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(SolRadius.md),
-        ),
       ),
       items: [
         for (final mailbox in mailboxes)
@@ -416,9 +413,6 @@ class _CreateCredentialSheetState
                           isDense: true,
                           labelText: 'mailbox'.tr(),
                           prefixIcon: const Icon(Symbols.mail),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(SolRadius.md),
-                          ),
                         ),
                         items: [
                           for (final mailbox in items)
@@ -439,9 +433,6 @@ class _CreateCredentialSheetState
                       labelText: 'credentialLabel'.tr(),
                       hintText: 'credentialLabelHint'.tr(),
                       prefixIcon: const Icon(Symbols.label),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(SolRadius.md),
-                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -1063,9 +1054,6 @@ class _CreateAliasSheetState extends ConsumerState<_CreateAliasSheet> {
                           isDense: true,
                           labelText: 'customDomain'.tr(),
                           prefixIcon: const Icon(Symbols.language),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(SolRadius.md),
-                          ),
                         ),
                         items: [
                           for (final domain in verifiedDomains)
@@ -1086,9 +1074,6 @@ class _CreateAliasSheetState extends ConsumerState<_CreateAliasSheet> {
                       labelText: 'aliasLocalPart'.tr(),
                       hintText: 'aliasLocalPartHint'.tr(),
                       prefixIcon: const Icon(Symbols.alternate_email),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(SolRadius.md),
-                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -1097,9 +1082,6 @@ class _CreateAliasSheetState extends ConsumerState<_CreateAliasSheet> {
                     decoration: InputDecoration(
                       labelText: 'name'.tr(),
                       prefixIcon: const Icon(Symbols.label),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(SolRadius.md),
-                      ),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -1212,9 +1194,6 @@ class _CreateForwardingSheetState
                           isDense: true,
                           labelText: 'alias'.tr(),
                           prefixIcon: const Icon(Symbols.alternate_email),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(SolRadius.md),
-                          ),
                         ),
                         items: [
                           for (final alias in items)
@@ -1235,9 +1214,6 @@ class _CreateForwardingSheetState
                       labelText: 'forwardTo'.tr(),
                       hintText: 'forwardToHint'.tr(),
                       prefixIcon: const Icon(Symbols.forward_to_inbox),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(SolRadius.md),
-                      ),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -1499,9 +1475,6 @@ class _CreateBlockRuleSheetState extends ConsumerState<_CreateBlockRuleSheet> {
                       labelText: 'blockPattern'.tr(),
                       hintText: 'blockPatternHint'.tr(),
                       prefixIcon: const Icon(Symbols.block),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(SolRadius.md),
-                      ),
                     ),
                   ),
                   const SizedBox(height: 24),

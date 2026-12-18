@@ -93,9 +93,7 @@ class UsageOverviewWidget extends StatelessWidget {
                 ),
                 const Gap(12),
                 _buildQuotaLegend(context, baseMb, extraMb),
-                const Gap(14),
-                const Divider(height: 1),
-                const Gap(12),
+                const Gap(16),
                 _buildFilesRow(context, fileCount),
                 const Gap(10),
                 _buildRemainingRow(context, remainingBytes),
@@ -558,7 +556,7 @@ class UsageOverviewWidget extends StatelessWidget {
   }
 }
 
-/// Hairline-bordered instrument panel, matching the sidebar's usage card.
+/// Tonal instrument panel, matching the sidebar's usage card.
 class _Panel extends StatelessWidget {
   final Widget child;
 
@@ -571,9 +569,8 @@ class _Panel extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.outline.withValues(alpha: 0.3)),
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: child,
     );

@@ -316,7 +316,6 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
   int _take = kThreadPageSize;
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
-  bool _isScrolled = false;
 
   /// Conversations ticked for a bulk action, held as whole threads so an
   /// action can reach every message of each one without re-fetching the page.
@@ -501,13 +500,11 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
   Widget build(BuildContext context) {
     ref.listen(selectedFolderProvider, (previous, next) {
       if (previous == next || !mounted) return;
-      _isScrolled = false;
       _resetList();
       ref.invalidate(threadsProvider);
     });
     ref.listen(selectedMailboxIdProvider, (previous, next) {
       if (previous == next || !mounted) return;
-      _isScrolled = false;
       _resetList();
       ref.invalidate(threadsProvider);
     });
@@ -653,16 +650,14 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
 
   /// The list's one query control: search text and discovery filters in a
   /// single bar, so the chrome carries no separate search and filter buttons.
-  Widget _buildSearchFilterBar({InputBorder? border, bool compact = false}) =>
-      _MailSearchFilterBar(
-        controller: _searchController,
-        onChanged: _onSearchChanged,
-        activeFilters: _activeMailFilters,
-        onClearAll: () => _applyDiscoveryFilter(const _EmailDiscoveryFilter()),
-        onOpenFilters: () => _showEmailFilters(context),
-        border: border,
-        compact: compact,
-      );
+  Widget _buildSearchFilterBar({bool compact = false}) => _MailSearchFilterBar(
+    controller: _searchController,
+    onChanged: _onSearchChanged,
+    activeFilters: _activeMailFilters,
+    onClearAll: () => _applyDiscoveryFilter(const _EmailDiscoveryFilter()),
+    onOpenFilters: () => _showEmailFilters(context),
+    compact: compact,
+  );
 
   Widget _buildEmailList(
     String? mailHost, {
@@ -687,7 +682,6 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
             activeFilters: activeFilters,
             onClearAllFilters: () =>
                 _applyDiscoveryFilter(const _EmailDiscoveryFilter()),
-            isScrolled: _isScrolled,
             onOpenSettings: () => _openSettings(context),
             onEmptyTrash: folder == 'trash' ? () => _emptyTrash(context) : null,
             onMarkAllRead: (wholeMailbox) =>
@@ -713,44 +707,31 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
           // Crossfade between lists when the rail (or bottom bar) switches
           // mailbox or folder, so the reload doesn't blink from a stale list
           // to a spinner.
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (notification) {
-              if (notification.depth == 0 &&
-                  (notification is ScrollUpdateNotification ||
-                      notification is ScrollEndNotification)) {
-                final scrolled = notification.metrics.pixels > 0;
-                if (scrolled != _isScrolled) {
-                  setState(() => _isScrolled = scrolled);
-                }
-              }
-              return false;
-            },
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              switchInCurve: Curves.easeOut,
-              switchOutCurve: Curves.easeIn,
-              child: _EmailThreadList(
-                key: ValueKey('$mailboxId/$folder'),
-                query: (
-                  filter: _emailFilter(mailboxId: mailboxId, folder: folder),
-                  take: _take,
-                ),
-                mailHost: mailHost,
-                selectedThreadId: _selectedThreadId,
-                selecting: _selecting,
-                selectedThreadIds: _selection.keys.toSet(),
-                onToggleSelected: _toggleSelected,
-                onEnterSelection: _selectThread,
-                onOpen: (thread) => _openThread(context, thread),
-                onOpenFullScreen: (thread) =>
-                    _openThread(context, thread, fullScreen: true),
-                onToggleStar: _toggleThreadStar,
-                onToggleRead: _toggleThreadRead,
-                onDelete: (context, thread) => _deleteThread(context, thread),
-                onMove: (thread, folder) => _moveThread(thread, folder),
-                onRefresh: () => _refreshEmails(ref),
-                onLoadMore: _loadMoreThreads,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            child: _EmailThreadList(
+              key: ValueKey('$mailboxId/$folder'),
+              query: (
+                filter: _emailFilter(mailboxId: mailboxId, folder: folder),
+                take: _take,
               ),
+              mailHost: mailHost,
+              selectedThreadId: _selectedThreadId,
+              selecting: _selecting,
+              selectedThreadIds: _selection.keys.toSet(),
+              onToggleSelected: _toggleSelected,
+              onEnterSelection: _selectThread,
+              onOpen: (thread) => _openThread(context, thread),
+              onOpenFullScreen: (thread) =>
+                  _openThread(context, thread, fullScreen: true),
+              onToggleStar: _toggleThreadStar,
+              onToggleRead: _toggleThreadRead,
+              onDelete: (context, thread) => _deleteThread(context, thread),
+              onMove: (thread, folder) => _moveThread(thread, folder),
+              onRefresh: () => _refreshEmails(ref),
+              onLoadMore: _loadMoreThreads,
             ),
           ),
         ),
@@ -1187,41 +1168,64 @@ class _MailboxPickerSheet extends StatelessWidget {
       titleText: 'allInboxes'.tr(),
       heightFactor: 0.7,
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
         children: [
           for (final mailbox in mailboxes)
-            ListTile(
-              leading: Icon(
-                mailbox.id == selectedId ? Symbols.mail : Symbols.mail_outline,
-                color: mailbox.id == selectedId
-                    ? scheme.primary
-                    : scheme.onSurfaceVariant,
-                fill: mailbox.id == selectedId ? 1 : 0,
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Material(
+                color: scheme.surfaceContainer,
+                elevation: 0,
+                surfaceTintColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                borderRadius: BorderRadius.circular(SolRadius.md),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: Icon(
+                    mailbox.id == selectedId
+                        ? Symbols.mail
+                        : Symbols.mail_outline,
+                    color: mailbox.id == selectedId
+                        ? scheme.primary
+                        : scheme.onSurfaceVariant,
+                    fill: mailbox.id == selectedId ? 1 : 0,
+                  ),
+                  title: Text(
+                    mailbox.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    mailbox.fullAddress(mailHost),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: mailbox.id == selectedId
+                      ? Icon(Symbols.check, color: scheme.primary)
+                      : null,
+                  onTap: () => Navigator.of(
+                    context,
+                  ).pop(MailboxPickerResult.mailbox(mailbox.id)),
+                ),
               ),
-              title: Text(
-                mailbox.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text(
-                mailbox.fullAddress(mailHost),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: mailbox.id == selectedId
-                  ? Icon(Symbols.check, color: scheme.primary)
-                  : null,
-              onTap: () => Navigator.of(
-                context,
-              ).pop(MailboxPickerResult.mailbox(mailbox.id)),
             ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Symbols.add),
-            title: Text('newMailbox'.tr()),
-            onTap: () => Navigator.of(
-              context,
-            ).pop(const MailboxPickerResult.createNew()),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Material(
+              color: scheme.surfaceContainer,
+              elevation: 0,
+              surfaceTintColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              borderRadius: BorderRadius.circular(SolRadius.md),
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                leading: const Icon(Symbols.add),
+                title: Text('newMailbox'.tr()),
+                onTap: () => Navigator.of(
+                  context,
+                ).pop(const MailboxPickerResult.createNew()),
+              ),
+            ),
           ),
         ],
       ),
@@ -1490,7 +1494,6 @@ class _MailListHeader extends StatelessWidget {
     required this.searchBar,
     required this.activeFilters,
     required this.onClearAllFilters,
-    required this.isScrolled,
     required this.onOpenSettings,
     required this.onMarkAllRead,
     this.onEmptyTrash,
@@ -1500,7 +1503,6 @@ class _MailListHeader extends StatelessWidget {
   final Widget searchBar;
   final List<_ActiveMailFilter> activeFilters;
   final VoidCallback onClearAllFilters;
-  final bool isScrolled;
   final VoidCallback onOpenSettings;
 
   /// Sweeps unread mail: `false` for the open folder, `true` for every folder
@@ -1518,127 +1520,114 @@ class _MailListHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: isScrolled
-                ? scheme.outlineVariant.withValues(alpha: 0.55)
-                : Colors.transparent,
-            width: 1,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 48,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
+            child: Row(
+              children: [
+                Expanded(child: searchBar),
+                const SizedBox(width: 6),
+                if (onSelectThreads != null)
+                  IconButton(
+                    tooltip: 'enterSelectionMode'.tr(),
+                    onPressed: onSelectThreads,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 32,
+                      height: 32,
+                    ),
+                    icon: const Icon(Symbols.select_check_box, size: 19),
+                  ),
+                SizedBox(
+                  width: 32,
+                  height: 32,
+                  child: PopupMenuButton<String>(
+                    tooltip: 'moreActions'.tr(),
+                    padding: EdgeInsets.zero,
+                    iconSize: 19,
+                    icon: const Icon(Symbols.more_vert, size: 19),
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'markFolderRead':
+                          onMarkAllRead(false);
+                        case 'markMailboxRead':
+                          onMarkAllRead(true);
+                        case 'emptyTrash':
+                          onEmptyTrash?.call();
+                        case 'settings':
+                          onOpenSettings();
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: 'markFolderRead',
+                        child: Row(
+                          children: [
+                            const Icon(Symbols.mark_email_read, size: 18),
+                            const SizedBox(width: 10),
+                            Text('markFolderRead'.tr()),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'markMailboxRead',
+                        child: Row(
+                          children: [
+                            const Icon(Symbols.done_all, size: 18),
+                            const SizedBox(width: 10),
+                            Text('markMailboxRead'.tr()),
+                          ],
+                        ),
+                      ),
+                      if (onEmptyTrash != null)
+                        PopupMenuItem(
+                          value: 'emptyTrash',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Symbols.delete_sweep,
+                                size: 18,
+                                color: scheme.error,
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                'emptyTrash'.tr(),
+                                style: TextStyle(color: scheme.error),
+                              ),
+                            ],
+                          ),
+                        ),
+                      PopupMenuItem(
+                        value: 'settings',
+                        child: Row(
+                          children: [
+                            const Icon(Symbols.settings, size: 18),
+                            const SizedBox(width: 10),
+                            Text('mailSettings'.tr()),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 48,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
-              child: Row(
-                children: [
-                  Expanded(child: searchBar),
-                  const SizedBox(width: 6),
-                  if (onSelectThreads != null)
-                    IconButton(
-                      tooltip: 'enterSelectionMode'.tr(),
-                      onPressed: onSelectThreads,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 32,
-                        height: 32,
-                      ),
-                      icon: const Icon(Symbols.select_check_box, size: 19),
-                    ),
-                  SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: PopupMenuButton<String>(
-                      tooltip: 'moreActions'.tr(),
-                      padding: EdgeInsets.zero,
-                      iconSize: 19,
-                      icon: const Icon(Symbols.more_vert, size: 19),
-                      onSelected: (value) {
-                        switch (value) {
-                          case 'markFolderRead':
-                            onMarkAllRead(false);
-                          case 'markMailboxRead':
-                            onMarkAllRead(true);
-                          case 'emptyTrash':
-                            onEmptyTrash?.call();
-                          case 'settings':
-                            onOpenSettings();
-                        }
-                      },
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: 'markFolderRead',
-                          child: Row(
-                            children: [
-                              const Icon(Symbols.mark_email_read, size: 18),
-                              const SizedBox(width: 10),
-                              Text('markFolderRead'.tr()),
-                            ],
-                          ),
-                        ),
-                        PopupMenuItem(
-                          value: 'markMailboxRead',
-                          child: Row(
-                            children: [
-                              const Icon(Symbols.done_all, size: 18),
-                              const SizedBox(width: 10),
-                              Text('markMailboxRead'.tr()),
-                            ],
-                          ),
-                        ),
-                        if (onEmptyTrash != null)
-                          PopupMenuItem(
-                            value: 'emptyTrash',
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Symbols.delete_sweep,
-                                  size: 18,
-                                  color: scheme.error,
-                                ),
-                                const SizedBox(width: 10),
-                                Text(
-                                  'emptyTrash'.tr(),
-                                  style: TextStyle(color: scheme.error),
-                                ),
-                              ],
-                            ),
-                          ),
-                        const PopupMenuDivider(),
-                        PopupMenuItem(
-                          value: 'settings',
-                          child: Row(
-                            children: [
-                              const Icon(Symbols.settings, size: 18),
-                              const SizedBox(width: 10),
-                              Text('mailSettings'.tr()),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+        if (activeFilters.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: _MailFilterChips(
+              activeFilters: activeFilters,
+              onClearAll: onClearAllFilters,
             ),
           ),
-          if (activeFilters.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: _MailFilterChips(
-                activeFilters: activeFilters,
-                onClearAll: onClearAllFilters,
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -1654,7 +1643,6 @@ class _MailSearchFilterBar extends StatelessWidget {
     required this.activeFilters,
     required this.onClearAll,
     required this.onOpenFilters,
-    this.border,
     this.compact = false,
   });
 
@@ -1669,9 +1657,6 @@ class _MailSearchFilterBar extends StatelessWidget {
   final VoidCallback onClearAll;
 
   final VoidCallback onOpenFilters;
-
-  /// Wide headers box the field; a phone leaves it bare against the app bar.
-  final InputBorder? border;
 
   /// Compact 35px pill for the 48px wide toolbar; chips render below the row.
   final bool compact;
@@ -1722,21 +1707,6 @@ class _MailSearchFilterBar extends StatelessWidget {
               minWidth: 34,
               minHeight: 32,
             ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(999),
-              borderSide: BorderSide.none,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(999),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(999),
-              borderSide: BorderSide(
-                color: scheme.primary.withValues(alpha: 0.6),
-                width: 1,
-              ),
-            ),
           ),
         ),
       );
@@ -1763,7 +1733,6 @@ class _MailSearchFilterBar extends StatelessWidget {
                 child: const Icon(Symbols.filter_alt, size: 20),
               ),
             ),
-            border: border,
           ),
         ),
         if (activeFilters.isNotEmpty) ...[
@@ -1883,86 +1852,76 @@ class _MailSelectionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final border = scheme.outlineVariant.withValues(alpha: 0.55);
     final enabled = count > 0;
 
     return Material(
       color: scheme.surfaceContainerLow,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: border)),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          4,
+          4,
+          4 + MediaQuery.paddingOf(context).bottom,
         ),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            4,
-            4,
-            4 + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'threadsSelected'.tr(namedArgs: {'count': '$count'}),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'threadsSelected'.tr(namedArgs: {'count': '$count'}),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              TextButton(
-                onPressed: onToggleSelectAll,
-                child: Text(
-                  allVisibleSelected ? 'deselectAll'.tr() : 'selectAll'.tr(),
-                ),
+            ),
+            TextButton(
+              onPressed: onToggleSelectAll,
+              child: Text(
+                allVisibleSelected ? 'deselectAll'.tr() : 'selectAll'.tr(),
               ),
-              IconButton(
-                key: const ValueKey('mail-selection-delete'),
-                onPressed: enabled ? onDelete : null,
-                tooltip: 'delete'.tr(),
-                icon: Icon(Symbols.delete, color: scheme.error),
-              ),
-              PopupMenuButton<String>(
-                enabled: enabled,
-                tooltip: 'more'.tr(),
-                icon: const Icon(Symbols.more_vert),
-                onSelected: (value) {
-                  if (value.startsWith(_moveValuePrefix)) {
-                    onMove(value.substring(_moveValuePrefix.length));
-                    return;
-                  }
-                  switch (value) {
-                    case 'read':
-                      onMarkRead();
-                    case 'unread':
-                      onMarkUnread();
-                    case 'star':
-                      onStar();
-                    case 'unstar':
-                      onUnstar();
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: 'read', child: Text('markRead'.tr())),
+            ),
+            IconButton(
+              key: const ValueKey('mail-selection-delete'),
+              onPressed: enabled ? onDelete : null,
+              tooltip: 'delete'.tr(),
+              icon: Icon(Symbols.delete, color: scheme.error),
+            ),
+            PopupMenuButton<String>(
+              enabled: enabled,
+              tooltip: 'more'.tr(),
+              icon: const Icon(Symbols.more_vert),
+              onSelected: (value) {
+                if (value.startsWith(_moveValuePrefix)) {
+                  onMove(value.substring(_moveValuePrefix.length));
+                  return;
+                }
+                switch (value) {
+                  case 'read':
+                    onMarkRead();
+                  case 'unread':
+                    onMarkUnread();
+                  case 'star':
+                    onStar();
+                  case 'unstar':
+                    onUnstar();
+                }
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'read', child: Text('markRead'.tr())),
+                PopupMenuItem(value: 'unread', child: Text('markUnread'.tr())),
+                PopupMenuItem(value: 'star', child: Text('star'.tr())),
+                PopupMenuItem(value: 'unstar', child: Text('unstar'.tr())),
+                for (final folder in _moveTargets)
                   PopupMenuItem(
-                    value: 'unread',
-                    child: Text('markUnread'.tr()),
+                    value: '$_moveValuePrefix$folder',
+                    child: Text(mailFolderLabel(folder)),
                   ),
-                  PopupMenuItem(value: 'star', child: Text('star'.tr())),
-                  PopupMenuItem(value: 'unstar', child: Text('unstar'.tr())),
-                  const PopupMenuDivider(),
-                  for (final folder in _moveTargets)
-                    PopupMenuItem(
-                      value: '$_moveValuePrefix$folder',
-                      child: Text(mailFolderLabel(folder)),
-                    ),
-                ],
-              ),
-              IconButton(
-                onPressed: onClose,
-                tooltip: 'exitSelectionMode'.tr(),
-                icon: const Icon(Symbols.close),
-              ),
-            ],
-          ),
+              ],
+            ),
+            IconButton(
+              onPressed: onClose,
+              tooltip: 'exitSelectionMode'.tr(),
+              icon: const Icon(Symbols.close),
+            ),
+          ],
         ),
       ),
     );
@@ -3059,7 +3018,6 @@ class _SenderAvatar extends StatelessWidget {
             decoration: BoxDecoration(
               color: scheme.primary,
               shape: BoxShape.circle,
-              border: Border.all(color: scheme.surface, width: 1.5),
             ),
           ),
         ),
@@ -3551,11 +3509,10 @@ class _ThreadCollapsedRows extends ConsumerWidget {
       color: scheme.surfaceContainerLow,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: maxHeight),
-        child: ListView.separated(
+        child: ListView.builder(
           shrinkWrap: true,
-          padding: EdgeInsets.zero,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           itemCount: messages.length,
-          separatorBuilder: (context, index) => const Divider(height: 1),
           itemBuilder: (context, i) {
             final message = messages[i];
             final address = message.from?.fullAddress(mailHost) ?? '';
@@ -3563,77 +3520,89 @@ class _ThreadCollapsedRows extends ConsumerWidget {
             final from = name.isNotEmpty ? name : address;
             final timestamp = _mailTimestamp(message.createdAt);
             final unread = !message.isRead;
-            return InkWell(
-              onTap: () => onSelect(message),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Row(
-                  children: [
-                    _SenderAvatar(
-                      url: emailAvatarUrl(
-                        senders[address.trim().toLowerCase()],
-                      ),
-                      name: from,
-                      unread: unread,
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Material(
+                color: scheme.surfaceContainer,
+                elevation: 0,
+                surfaceTintColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                borderRadius: BorderRadius.circular(SolRadius.md),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(SolRadius.md),
+                  onTap: () => onSelect(message),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                    child: Row(
+                      children: [
+                        _SenderAvatar(
+                          url: emailAvatarUrl(
+                            senders[address.trim().toLowerCase()],
+                          ),
+                          name: from,
+                          unread: unread,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  from,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: text.labelLarge?.copyWith(
-                                    fontWeight: unread
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      from,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: text.labelLarge?.copyWith(
+                                        fontWeight: unread
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  if (message.isStarred)
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      child: Icon(
+                                        Symbols.star,
+                                        size: 14,
+                                        fill: 1,
+                                        color: scheme.tertiary,
+                                      ),
+                                    ),
+                                  Text(
+                                    timestamp,
+                                    style: text.labelSmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              if (message.isStarred)
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 6),
-                                  child: Icon(
-                                    Symbols.star,
-                                    size: 14,
-                                    fill: 1,
-                                    color: scheme.tertiary,
-                                  ),
-                                ),
                               Text(
-                                timestamp,
-                                style: text.labelSmall?.copyWith(
+                                message.previewText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.bodySmall?.copyWith(
                                   color: scheme.onSurfaceVariant,
                                 ),
                               ),
                             ],
                           ),
-                          Text(
-                            message.previewText,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Symbols.unfold_more,
+                          size: 18,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      Symbols.unfold_more,
-                      size: 18,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             );
@@ -3884,7 +3853,6 @@ class _EmailToolbar extends StatelessWidget {
                       value: 'trash',
                       child: Text('folderTrash'.tr()),
                     ),
-                  const PopupMenuDivider(),
                   PopupMenuItem(
                     value: 'download-eml',
                     child: Text('downloadEml'.tr()),
@@ -4423,7 +4391,6 @@ class _EmailDetailContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Divider(height: 1),
         // The message body fills the remaining pane and scrolls itself: the
         // web view is a platform view that owns the mouse wheel over its whole
         // area, so nothing can sit below it and still be reachable by wheel.
@@ -4889,11 +4856,10 @@ class _FoldedQuoteState extends State<_FoldedQuote> {
         ),
         if (_open)
           Container(
-            padding: const EdgeInsets.only(left: 12),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             decoration: BoxDecoration(
-              border: Border(
-                left: BorderSide(color: scheme.outlineVariant, width: 2),
-              ),
+              color: scheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(SolRadius.md),
             ),
             child: widget.child,
           ),
@@ -5152,12 +5118,6 @@ class _RemoteImagesPrivacyBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
-        border: Border(
-          bottom: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.5),
-            width: 1,
-          ),
-        ),
       ),
       child: Row(
         children: [
@@ -6012,7 +5972,7 @@ class EmailRecipientChip extends StatelessWidget {
       message: address,
       child: Material(
         color: scheme.surfaceContainerHighest,
-        shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
+        shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => _showAddress(context, address: address, name: name),
@@ -6105,7 +6065,6 @@ class EmailRecipientChip extends StatelessWidget {
             ],
           ),
         ),
-        const PopupMenuDivider(),
         PopupMenuItem<void>(
           onTap: () {
             Clipboard.setData(ClipboardData(text: address));
@@ -6723,8 +6682,8 @@ class _ComposeSheetState extends ConsumerState<_ComposeSheet> {
                 ),
               ),
               // Header fields: who it goes to and what it is called, as one
-              // frame. The subject line's own divider separates it from the
-              // addresses because it belongs to all of them.
+              // tonal island, with the subject row last because it belongs to
+              // all the addresses above it.
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                 child: AnimatedSize(
@@ -6858,14 +6817,10 @@ class _ComposeSheetState extends ConsumerState<_ComposeSheet> {
                           curve: Curves.easeOutCubic,
                           clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
-                            color: scheme.surfaceContainerHigh,
+                            color: focused
+                                ? scheme.surfaceContainerHighest
+                                : scheme.surfaceContainerHigh,
                             borderRadius: BorderRadius.circular(SolRadius.lg),
-                            border: Border.all(
-                              color: focused
-                                  ? scheme.primary
-                                  : scheme.outlineVariant,
-                              width: focused ? 1.5 : 1,
-                            ),
                           ),
                           child: Stack(
                             children: [
@@ -6952,12 +6907,12 @@ class _ComposeSheetState extends ConsumerState<_ComposeSheet> {
               ),
               if (_attachments.isNotEmpty) ...[
                 Container(
+                  margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                   decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(color: scheme.outlineVariant),
-                    ),
+                    color: scheme.surfaceContainer,
+                    borderRadius: BorderRadius.circular(SolRadius.md),
                   ),
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Wrap(
@@ -7021,9 +6976,9 @@ class _CompactLabeledField extends StatelessWidget {
     return _padding.vertical + scaled * (style?.height ?? 1.5);
   }
 
-  /// What every header row wears. The rows share one frame, so a row draws no
-  /// box of its own: it uses no outline or background fill so that fields blend
-  /// seamlessly into the envelope card.
+  /// What every header row wears. The rows share one tonal island, so a row
+  /// draws no box of its own: it uses no outline or background fill so that
+  /// fields blend seamlessly into the envelope.
   ///
   /// The padding is deliberately below the theme's own so that one line plus
   /// the padding measures exactly [heightOf]: an oversized padding would push
@@ -7083,42 +7038,32 @@ class _CompactLabeledField extends StatelessWidget {
   }
 }
 
-/// The compose header fields as one frame: a single outlined card whose rows
-/// are parted by hairlines.
+/// The compose header fields as one tonal island: rows sit flat inside a
+/// rounded block, separated by tone alone.
 ///
-/// One card rather than one box per field, because these rows are one thing —
+/// One block rather than one box per field, because these rows are one thing —
 /// who the message goes to and what it is called — and the body below is
 /// another. It keeps the surface above the writing area quiet: five stacked
-/// input boxes read as five separate errands, and their borders cost more ink
-/// than the field they frame.
+/// input boxes read as five separate errands.
 class _ComposeEnvelope extends StatelessWidget {
   const _ComposeEnvelope({required this.rows});
 
-  /// Rows in reading order. Hairlines are inserted between them, never around
-  /// them: the frame already draws its own edge.
+  /// Rows in reading order, stacked flat inside the island.
   final List<Widget> rows;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(SolRadius.lg),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
+    return Material(
+      color: scheme.surfaceContainer,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.transparent,
+      borderRadius: BorderRadius.circular(SolRadius.lg),
+      clipBehavior: Clip.antiAlias,
       // A row tints itself while it holds the caret; clipping keeps that tint
       // inside the frame's rounded corners.
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(SolRadius.md),
-        child: Column(
-          children: [
-            for (var index = 0; index < rows.length; index++) ...[
-              if (index > 0) Divider(height: 1, color: scheme.outlineVariant),
-              rows[index],
-            ],
-          ],
-        ),
-      ),
+      child: Column(children: rows),
     );
   }
 }
@@ -7187,8 +7132,7 @@ class _ComposeRecipientFieldState
     super.dispose();
   }
 
-  /// The row's box draws the focus ring itself, so it repaints with the
-  /// inline field's focus.
+  /// The row repaints so its field can reflect the inline field's focus.
   void _handleFocusChanged() => setState(() {});
 
   /// A separator ends the address being typed — the same one a pasted list of
@@ -7315,9 +7259,9 @@ class _ComposeRecipientFieldState
                                 isCollapsed: true,
                                 contentPadding: EdgeInsets.zero,
                                 filled: false,
-                                // Every slot: the app's input theme supplies
-                                // outlined borders, and one inside the row's
-                                // own box would read as a second field.
+                                // Every slot: the app's input theme fills
+                                // fields, and a fill inside the row's own
+                                // block would read as a second field.
                                 border: InputBorder.none,
                                 enabledBorder: InputBorder.none,
                                 focusedBorder: InputBorder.none,
@@ -7558,9 +7502,6 @@ class _CreateMailboxSheetState extends ConsumerState<_CreateMailboxSheet> {
                       )
                     : 'mailboxAddressHelperNoHost'.tr(),
                 prefixIcon: const Icon(Symbols.alternate_email),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(SolRadius.lg),
-                ),
               ),
               keyboardType: TextInputType.text,
               onChanged: (_) => setState(() {}),
@@ -7586,9 +7527,6 @@ class _CreateMailboxSheetState extends ConsumerState<_CreateMailboxSheet> {
                 labelText: 'mailboxName'.tr(),
                 hintText: 'Alice',
                 prefixIcon: const Icon(Symbols.badge),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(SolRadius.lg),
-                ),
               ),
             ),
             const SizedBox(height: 12),

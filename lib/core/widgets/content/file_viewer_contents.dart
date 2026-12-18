@@ -315,42 +315,20 @@ class TextFileContent extends HookConsumerWidget {
         if (showToolbar)
           Material(
             color: scheme.surfaceContainerLow,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: scheme.outlineVariant.withValues(alpha: 0.55),
-                  ),
-                ),
-              ),
-              child: SizedBox(
-                height: 40,
-                child: Row(
-                  children: [
-                    if (isEditing.value) ...[
-                      const Gap(8),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        iconSize: 18,
-                        tooltip: 'cancel'.tr(),
-                        onPressed: isSaving.value ? null : discard,
-                        icon: const Icon(Symbols.close),
-                      ),
-                      if (_isMarkdown)
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          iconSize: 18,
-                          tooltip: showSource.value
-                              ? 'markdownPreview'.tr()
-                              : 'markdownSource'.tr(),
-                          onPressed: toggleSource,
-                          icon: Icon(
-                            showSource.value
-                                ? Symbols.visibility
-                                : Symbols.code,
-                          ),
-                        ),
-                    ] else if (_isMarkdown)
+            child: SizedBox(
+              height: 40,
+              child: Row(
+                children: [
+                  if (isEditing.value) ...[
+                    const Gap(8),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      iconSize: 18,
+                      tooltip: 'cancel'.tr(),
+                      onPressed: isSaving.value ? null : discard,
+                      icon: const Icon(Symbols.close),
+                    ),
+                    if (_isMarkdown)
                       IconButton(
                         visualDensity: VisualDensity.compact,
                         iconSize: 18,
@@ -362,42 +340,51 @@ class TextFileContent extends HookConsumerWidget {
                           showSource.value ? Symbols.visibility : Symbols.code,
                         ),
                       ),
-                    const Spacer(),
-                    if (isEditing.value) ...[
-                      if (isDirty)
-                        Tooltip(
-                          message: 'unsavedChanges'.tr(),
-                          child: Icon(
-                            Symbols.circle,
-                            size: 8,
-                            color: scheme.primary,
-                          ),
+                  ] else if (_isMarkdown)
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      iconSize: 18,
+                      tooltip: showSource.value
+                          ? 'markdownPreview'.tr()
+                          : 'markdownSource'.tr(),
+                      onPressed: toggleSource,
+                      icon: Icon(
+                        showSource.value ? Symbols.visibility : Symbols.code,
+                      ),
+                    ),
+                  const Spacer(),
+                  if (isEditing.value) ...[
+                    if (isDirty)
+                      Tooltip(
+                        message: 'unsavedChanges'.tr(),
+                        child: Icon(
+                          Symbols.circle,
+                          size: 8,
+                          color: scheme.primary,
                         ),
-                      const Gap(8),
-                      TextButton.icon(
-                        onPressed: isSaving.value ? null : save,
-                        icon: isSaving.value
-                            ? const SizedBox(
-                                width: 14,
-                                height: 14,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Symbols.save, size: 18),
-                        label: Text('save'.tr()),
                       ),
-                    ] else if (editable)
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        iconSize: 18,
-                        tooltip: 'editFileContent'.tr(),
-                        onPressed: beginEditing,
-                        icon: const Icon(Symbols.edit),
-                      ),
-                    const Gap(4),
-                  ],
-                ),
+                    const Gap(8),
+                    TextButton.icon(
+                      onPressed: isSaving.value ? null : save,
+                      icon: isSaving.value
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Symbols.save, size: 18),
+                      label: Text('save'.tr()),
+                    ),
+                  ] else if (editable)
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      iconSize: 18,
+                      tooltip: 'editFileContent'.tr(),
+                      onPressed: beginEditing,
+                      icon: const Icon(Symbols.edit),
+                    ),
+                  const Gap(4),
+                ],
               ),
             ),
           ),

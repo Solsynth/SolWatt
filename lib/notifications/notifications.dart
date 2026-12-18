@@ -30,14 +30,14 @@ final notificationUnreadCountProvider = FutureProvider.autoDispose<int>((
 
 final notificationListProvider =
     FutureProvider.autoDispose<List<SnNotification>>((ref) async {
-  final session = await ref.watch(authSessionProvider.future);
-  if (session == null) return const [];
-  final page = await ref
-      .watch(solarNetworkClientProvider)
-      .notifications
-      .getNotifications(offset: 0, take: 40, app: kNotificationTenantAppId);
-  return page.items;
-});
+      final session = await ref.watch(authSessionProvider.future);
+      if (session == null) return const [];
+      final page = await ref
+          .watch(solarNetworkClientProvider)
+          .notifications
+          .getNotifications(offset: 0, take: 40, app: kNotificationTenantAppId);
+      return page.items;
+    });
 
 Future<void> markAllNotificationsRead(WidgetRef ref) async {
   final client = ref.read(solarNetworkClientProvider);
@@ -171,18 +171,20 @@ class NotificationModal extends HookConsumerWidget {
                       await ref.read(notificationListProvider.future);
                     },
                     child: ListView.separated(
-                      padding: const EdgeInsets.only(bottom: 16),
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
                       itemCount: items.length,
-                      separatorBuilder: (_, _) => Divider(
-                        height: 1,
-                        indent: 72,
-                        color: scheme.outlineVariant.withValues(alpha: 0.5),
-                      ),
+                      separatorBuilder: (_, _) => const SizedBox(height: 6),
                       itemBuilder: (context, index) {
                         final notification = items[index];
-                        return NotificationTile(
-                          notification: notification,
-                          onTap: () => openNotification(notification),
+                        return Material(
+                          color: scheme.surfaceContainer,
+                          elevation: 0,
+                          borderRadius: BorderRadius.circular(12),
+                          clipBehavior: Clip.antiAlias,
+                          child: NotificationTile(
+                            notification: notification,
+                            onTap: () => openNotification(notification),
+                          ),
                         );
                       },
                     ),
@@ -275,15 +277,15 @@ class NotificationTile extends StatelessWidget {
   final VoidCallback onTap;
 
   IconData get _icon => switch (notification.topic) {
-        final t when t.contains('task') => Symbols.task_alt,
-        final t when t.contains('board') || t.contains('broad') =>
-          Symbols.view_kanban,
-        final t when t.contains('workspace') => Symbols.workspaces,
-        final t when t.contains('invite') => Symbols.group_add,
-        final t when t.contains('plan') || t.contains('billing') =>
-          Symbols.payments,
-        _ => Symbols.notifications,
-      };
+    final t when t.contains('task') => Symbols.task_alt,
+    final t when t.contains('board') || t.contains('broad') =>
+      Symbols.view_kanban,
+    final t when t.contains('workspace') => Symbols.workspaces,
+    final t when t.contains('invite') => Symbols.group_add,
+    final t when t.contains('plan') || t.contains('billing') =>
+      Symbols.payments,
+    _ => Symbols.notifications,
+  };
 
   @override
   Widget build(BuildContext context) {

@@ -703,11 +703,9 @@ class _GlobalNavigationDrawer extends ConsumerWidget {
             },
           ),
           for (final tab in _appTabs) ...[
-            // Profile opens its own group: generous spacing around the divider
-            // (height grows, the 1px line stays thin) so the account entry
-            // reads as a separate group.
-            if (tab.index == _profileTabIndex)
-              const Divider(height: 32, thickness: 1),
+            // Profile opens its own group: extra vertical gap separates the
+            // account entry from the workspace tabs.
+            if (tab.index == _profileTabIndex) const SizedBox(height: 12),
             NavigationDrawerDestination(
               icon: Icon(tab.icon),
               selectedIcon: Icon(tab.icon, fill: 1),
@@ -721,7 +719,7 @@ class _GlobalNavigationDrawer extends ConsumerWidget {
 }
 
 /// Horizontal workspace picker at the top of the drawer: one avatar per
-/// workspace, the active one ringed in the primary color. Tapping a workspace
+/// workspace, the active one backed by a tonal selection pill. Tapping a workspace
 /// makes it active and closes the drawer; the console itself is reached from
 /// the profile page.
 class _WorkspaceQuickSwitch extends StatelessWidget {
@@ -776,8 +774,7 @@ class _WorkspaceQuickSwitchItem extends StatelessWidget {
   final VoidCallback onTap;
 
   static const _avatarSize = 36.0;
-  static const _ringWidth = 2.0;
-  static const _ringGap = 2.0;
+  static const _selectionPadding = 3.0;
   static const _labelWidth = 56.0;
 
   @override
@@ -801,19 +798,14 @@ class _WorkspaceQuickSwitchItem extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // The ring sits outside the avatar with a gap, so selection
-                // reads as an outline around the picture rather than a frame
-                // painted on it.
+                // Tonal pill behind the avatar marks the selected workspace.
                 Container(
-                  padding: const EdgeInsets.all(_ringGap),
+                  padding: const EdgeInsets.all(_selectionPadding),
                   decoration: BoxDecoration(
+                    color: selected ? scheme.secondaryContainer : null,
                     borderRadius: _inflateBorderRadius(
                       avatarRadius,
-                      _ringGap + _ringWidth,
-                    ),
-                    border: Border.all(
-                      color: selected ? scheme.primary : Colors.transparent,
-                      width: _ringWidth,
+                      _selectionPadding,
                     ),
                   ),
                   child: CloudFileAvatar(
@@ -845,8 +837,8 @@ class _WorkspaceQuickSwitchItem extends StatelessWidget {
   }
 }
 
-/// Grows [radius] outward by [delta] on every corner, matching the ring's
-/// padding and stroke so the outline follows the avatar's own shape.
+/// Grows [radius] outward by [delta] on every corner so the selection pill
+/// follows the avatar's own shape.
 BorderRadius _inflateBorderRadius(BorderRadius radius, double delta) {
   Radius inflate(Radius corner) =>
       Radius.elliptical(corner.x + delta, corner.y + delta);

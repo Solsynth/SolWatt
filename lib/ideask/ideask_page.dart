@@ -431,9 +431,11 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
                   ),
                 );
               }
+              final scheme = Theme.of(context).colorScheme;
               return ListView.separated(
+                padding: const EdgeInsets.only(bottom: 16),
                 itemCount: result.rows.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
                   final row = result.rows[index];
                   final values = <String>[
@@ -442,23 +444,29 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
                         if (value.toString().trim().isNotEmpty)
                           '${property.name}: $value',
                   ];
-                  return ListTile(
-                    leading: const Icon(Symbols.table_rows, size: 20),
-                    title: Text(
-                      row.title.isEmpty ? 'untitledRow'.tr() : row.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  return Material(
+                    color: scheme.surfaceContainerLow,
+                    elevation: 0,
+                    borderRadius: BorderRadius.circular(SolRadius.sm),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      leading: const Icon(Symbols.table_rows, size: 20),
+                      title: Text(
+                        row.title.isEmpty ? 'untitledRow'.tr() : row.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: values.isEmpty
+                          ? null
+                          : Text(
+                              values.join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                      trailing: const Icon(Symbols.chevron_right, size: 18),
+                      onTap: () =>
+                          openPage(ref, pageId: row.id, title: row.title),
                     ),
-                    subtitle: values.isEmpty
-                        ? null
-                        : Text(
-                            values.join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                    trailing: const Icon(Symbols.chevron_right, size: 18),
-                    onTap: () =>
-                        openPage(ref, pageId: row.id, title: row.title),
                   );
                 },
               );

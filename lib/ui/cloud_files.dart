@@ -45,7 +45,6 @@ class CloudFileAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final radius = borderRadius ?? BorderRadius.circular(size * .28);
-    final borderWidth = selected ? 1.5 : 0.0;
     // Profile pictures can omit MIME metadata; image-only fields may also opt
     // in when the upload metadata is inaccurate.
     final isImage =
@@ -66,48 +65,23 @@ class CloudFileAvatar extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(borderWidth),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
+        color: selected
+            ? scheme.primaryContainer
+            : scheme.surfaceContainerHighest,
         borderRadius: radius,
-        border: selected
-            ? Border.all(
-                color: scheme.primary.withValues(alpha: .55),
-                width: borderWidth,
-              )
-            : null,
       ),
-      child: ClipRRect(
-        borderRadius: _deflateBorderRadius(radius, borderWidth),
-        child: ColoredBox(
-          color: selected
-              ? scheme.primaryContainer
-              : scheme.surfaceContainerHighest,
-          child: image == null
-              ? Icon(fallbackIcon, size: size * .45, color: iconColor)
-              : Image(
-                  image: image,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) =>
-                      Icon(fallbackIcon, size: size * .45, color: iconColor),
-                ),
-        ),
-      ),
+      child: image == null
+          ? Icon(fallbackIcon, size: size * .45, color: iconColor)
+          : Image(
+              image: image,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) =>
+                  Icon(fallbackIcon, size: size * .45, color: iconColor),
+            ),
     );
   }
-}
-
-BorderRadius _deflateBorderRadius(BorderRadius radius, double delta) {
-  if (delta <= 0) return radius;
-  Radius deflate(Radius corner) => Radius.elliptical(
-    (corner.x - delta).clamp(0.0, double.infinity),
-    (corner.y - delta).clamp(0.0, double.infinity),
-  );
-  return BorderRadius.only(
-    topLeft: deflate(radius.topLeft),
-    topRight: deflate(radius.topRight),
-    bottomLeft: deflate(radius.bottomLeft),
-    bottomRight: deflate(radius.bottomRight),
-  );
 }
 
 /// Compact chip showing an attached cloud file with optional remove action.
@@ -751,6 +725,7 @@ class _RecentWorkspaceFiles extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
     final files = ref.watch(workspaceFilesProvider);
     return files.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -780,36 +755,42 @@ class _RecentWorkspaceFiles extends ConsumerWidget {
         return ListView.separated(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
           itemCount: filtered.length,
-          separatorBuilder: (_, _) => const Divider(height: 1),
+          separatorBuilder: (_, _) => const SizedBox(height: 6),
           itemBuilder: (context, index) {
             final entry = filtered[index];
             final selected = selectedIds.contains(entry.id);
-            return ListTile(
-              leading: CloudFileAvatar(
-                file: entry.file,
-                fallbackIcon: entry.isFolder
-                    ? Symbols.folder
-                    : Symbols.description,
+            return Material(
+              color: scheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(12),
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                leading: CloudFileAvatar(
+                  file: entry.file,
+                  fallbackIcon: entry.isFolder
+                      ? Symbols.folder
+                      : Symbols.description,
+                  selected: selected,
+                ),
                 selected: selected,
+                title: Text(
+                  entry.name.isEmpty ? 'Untitled' : entry.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  entry.isFolder ? 'Folder' : formatByteSize(entry.size),
+                ),
+                trailing: selectionMode
+                    ? Icon(
+                        selected
+                            ? Symbols.check_circle
+                            : Symbols.radio_button_unchecked,
+                      )
+                    : null,
+                onTap: () => selectionMode
+                    ? onToggle(entry.file)
+                    : onSelected(entry.file),
               ),
-              selected: selected,
-              title: Text(
-                entry.name.isEmpty ? 'Untitled' : entry.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text(
-                entry.isFolder ? 'Folder' : formatByteSize(entry.size),
-              ),
-              trailing: selectionMode
-                  ? Icon(
-                      selected
-                          ? Symbols.check_circle
-                          : Symbols.radio_button_unchecked,
-                    )
-                  : null,
-              onTap: () =>
-                  selectionMode ? onToggle(entry.file) : onSelected(entry.file),
             );
           },
         );
@@ -981,9 +962,6 @@ class _ManualFileIdForm extends StatelessWidget {
             helperText: 'fileIdHint'.tr(),
             helperMaxLines: 3,
             errorText: errorText,
-            border: const OutlineInputBorder(
-              borderRadius: BorderRadius.all(Radius.circular(12)),
-            ),
           ),
           onSubmitted: (_) => onSubmit(),
         ),

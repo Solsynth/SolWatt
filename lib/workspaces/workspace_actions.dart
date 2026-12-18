@@ -428,38 +428,42 @@ class _WorkspacePlanQuotaSheetState
               Text('resourceLimits'.tr(), style: text.titleSmall),
               const SizedBox(height: 8),
               Card(
-                child: Column(
-                  children: [
-                    for (final (i, entry) in quota.limits.entries.indexed) ...[
-                      if (i > 0)
-                        Divider(
-                          height: 1,
-                          color: scheme.outlineVariant.withValues(alpha: 0.5),
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                _quotaLabel(entry.key),
-                                style: text.bodyMedium,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Column(
+                    children: [
+                      for (final (i, entry)
+                          in quota.limits.entries.indexed) ...[
+                        if (i > 0) const SizedBox(height: 6),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainer,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  _quotaLabel(entry.key),
+                                  style: text.bodyMedium,
+                                ),
                               ),
-                            ),
-                            Text(
-                              _formatQuota(entry.value),
-                              style: text.labelLarge?.copyWith(
-                                color: scheme.onSurfaceVariant,
+                              Text(
+                                _formatQuota(entry.value),
+                                style: text.labelLarge?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -537,7 +541,6 @@ class _PaymentOrderDialog extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: scheme.outlineVariant),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -793,39 +796,48 @@ class _WorkspaceMembersSheetState
                     );
                   }
                   return ListView.separated(
+                    padding: const EdgeInsets.only(bottom: 8),
                     itemCount: members.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    separatorBuilder: (_, _) => const SizedBox(height: 6),
                     itemBuilder: (context, index) {
                       final member = members[index];
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: _AccountAvatar(
-                          picture: member.picture,
-                          label: member.label,
-                          size: 44,
-                        ),
-                        title: Text(member.label),
-                        subtitle: Text(
-                          '${_roleName(member.role)} · ${member.subtitleHandle}',
-                        ),
-                        trailing: PopupMenuButton<String>(
-                          onSelected: (action) {
-                            if (action == 'role') _changeRole(member);
-                            if (action == 'remove') _remove(member);
-                          },
-                          itemBuilder: (_) => [
-                            PopupMenuItem(
-                              value: 'role',
-                              child: Text(
-                                '${'role'.tr()}: ${_roleName(member.role)}',
-                              ),
-                            ),
-                            if (member.role != 100)
+                      return Material(
+                        color: scheme.surfaceContainer,
+                        elevation: 0,
+                        borderRadius: BorderRadius.circular(12),
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                          ),
+                          leading: _AccountAvatar(
+                            picture: member.picture,
+                            label: member.label,
+                            size: 44,
+                          ),
+                          title: Text(member.label),
+                          subtitle: Text(
+                            '${_roleName(member.role)} · ${member.subtitleHandle}',
+                          ),
+                          trailing: PopupMenuButton<String>(
+                            onSelected: (action) {
+                              if (action == 'role') _changeRole(member);
+                              if (action == 'remove') _remove(member);
+                            },
+                            itemBuilder: (_) => [
                               PopupMenuItem(
-                                value: 'remove',
-                                child: Text('removeMember'.tr()),
+                                value: 'role',
+                                child: Text(
+                                  '${'role'.tr()}: ${_roleName(member.role)}',
+                                ),
                               ),
-                          ],
+                              if (member.role != 100)
+                                PopupMenuItem(
+                                  value: 'remove',
+                                  child: Text('removeMember'.tr()),
+                                ),
+                            ],
+                          ),
                         ),
                       );
                     },
@@ -1347,9 +1359,6 @@ class WorkspaceList extends ConsumerWidget {
                 : scheme.surfaceContainerLow,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: isActive
-                  ? BorderSide(color: scheme.primary.withValues(alpha: 0.45))
-                  : BorderSide.none,
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(12),

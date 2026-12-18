@@ -45,7 +45,11 @@ void main() {
           app.colorScheme.surfaceContainer,
           reason: reason,
         );
-        expect(fork.colorScheme.primary, app.colorScheme.primary, reason: reason);
+        expect(
+          fork.colorScheme.primary,
+          app.colorScheme.primary,
+          reason: reason,
+        );
         expect(
           fork.colorScheme.onPrimary,
           app.colorScheme.onPrimary,
@@ -67,7 +71,11 @@ void main() {
           reason: reason,
         );
         expect(fork.colorScheme.error, app.colorScheme.error, reason: reason);
-        expect(fork.colorScheme.surface, app.colorScheme.surface, reason: reason);
+        expect(
+          fork.colorScheme.surface,
+          app.colorScheme.surface,
+          reason: reason,
+        );
         expect(
           fork.colorScheme.onSurface,
           app.colorScheme.onSurface,
@@ -93,7 +101,11 @@ void main() {
           app.colorScheme.surfaceContainerHighest,
           reason: reason,
         );
-        expect(fork.colorScheme.outline, app.colorScheme.outline, reason: reason);
+        expect(
+          fork.colorScheme.outline,
+          app.colorScheme.outline,
+          reason: reason,
+        );
         expect(
           fork.colorScheme.outlineVariant,
           app.colorScheme.outlineVariant,
@@ -112,7 +124,9 @@ void main() {
 
         expect(fork.iconTheme.weight, app.iconTheme.weight);
         expect(fork.iconTheme.opticalSize, app.iconTheme.opticalSize);
-        expect(fork.dividerTheme.color, app.colorScheme.outlineVariant);
+        // Island surfaces carry separation by tone, never by a drawn rule.
+        expect(fork.dividerTheme.color, Colors.transparent);
+        expect(fork.dividerTheme.thickness, 0);
         expect(fork.visualDensity.horizontal, app.visualDensity.horizontal);
         expect(fork.visualDensity.vertical, app.visualDensity.vertical);
       }

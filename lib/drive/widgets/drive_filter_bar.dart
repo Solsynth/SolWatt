@@ -177,7 +177,7 @@ class DriveFilterBar extends HookWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Card.outlined(
+      child: Card(
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         child: Padding(
@@ -310,10 +310,7 @@ class DriveFilterBar extends HookWidget {
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerLow,
-                      border: Border.all(
-                        color: colorScheme.outlineVariant.withOpacity(0.5),
-                      ),
+                      color: colorScheme.surfaceContainer,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Column(

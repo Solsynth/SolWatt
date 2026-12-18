@@ -412,32 +412,39 @@ class _BlobList extends StatelessWidget {
         title: 'flywheelNoEncryptedSaves'.tr(),
       );
     }
+    final scheme = Theme.of(context).colorScheme;
     return ListView.separated(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.only(bottom: 16),
       itemCount: blobs.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
+      separatorBuilder: (_, _) => const SizedBox(height: 6),
       itemBuilder: (context, index) {
         final blob = blobs[index];
-        return ListTile(
-          title: Text(
-            blob.blobId,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          subtitle: Text(
-            'flywheelRevisionSummary'.tr(
-              namedArgs: {
-                'revision': '${blob.currentRevision}',
-                'retained': '${blob.retainedRevisionCount}',
-                'size': _bytes(blob.retainedBytes),
-              },
+        return Material(
+          color: scheme.surfaceContainerLow,
+          elevation: 0,
+          borderRadius: BorderRadius.circular(SolRadius.md),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            title: Text(
+              blob.blobId,
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
-          ),
-          trailing: IconButton(
-            tooltip: 'flywheelDeleteSave'.tr(),
-            onPressed: () => onDelete(blob),
-            icon: Icon(
-              Symbols.delete,
-              color: Theme.of(context).colorScheme.error,
+            subtitle: Text(
+              'flywheelRevisionSummary'.tr(
+                namedArgs: {
+                  'revision': '${blob.currentRevision}',
+                  'retained': '${blob.retainedRevisionCount}',
+                  'size': _bytes(blob.retainedBytes),
+                },
+              ),
+            ),
+            trailing: IconButton(
+              tooltip: 'flywheelDeleteSave'.tr(),
+              onPressed: () => onDelete(blob),
+              icon: Icon(
+                Symbols.delete,
+                color: Theme.of(context).colorScheme.error,
+              ),
             ),
           ),
         );
@@ -458,9 +465,11 @@ class _AuditList extends StatelessWidget {
         title: 'flywheelNoAuditEvents'.tr(),
       );
     }
+    final scheme = Theme.of(context).colorScheme;
     return ListView.separated(
+      padding: const EdgeInsets.only(bottom: 16),
       itemCount: entries.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
+      separatorBuilder: (_, _) => const SizedBox(height: 6),
       itemBuilder: (context, index) {
         final entry = entries[index];
         final revision = entry.revision == null
@@ -468,20 +477,26 @@ class _AuditList extends StatelessWidget {
             : 'flywheelRevisionSuffix'.tr(
                 namedArgs: {'revision': '${entry.revision}'},
               );
-        return ListTile(
-          leading: Icon(
-            entry.action == 'blob.deleted' ? Symbols.delete : Symbols.upload,
-          ),
-          title: Text('${entry.action}$revision'),
-          subtitle: Text(
-            'flywheelAuditActor'.tr(
-              namedArgs: {
-                'id': entry.actorAccountId,
-                'time': '${entry.createdAt.toLocal()}',
-              },
+        return Material(
+          color: scheme.surfaceContainerLow,
+          elevation: 0,
+          borderRadius: BorderRadius.circular(SolRadius.md),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            leading: Icon(
+              entry.action == 'blob.deleted' ? Symbols.delete : Symbols.upload,
             ),
+            title: Text('${entry.action}$revision'),
+            subtitle: Text(
+              'flywheelAuditActor'.tr(
+                namedArgs: {
+                  'id': entry.actorAccountId,
+                  'time': '${entry.createdAt.toLocal()}',
+                },
+              ),
+            ),
+            isThreeLine: true,
           ),
-          isThreeLine: true,
         );
       },
     );

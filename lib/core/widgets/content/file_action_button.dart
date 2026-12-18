@@ -113,7 +113,6 @@ class MediaChromeSurface extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final BorderRadius? borderRadius;
   final Color? color;
-  final bool showBorder;
 
   const MediaChromeSurface({
     super.key,
@@ -121,10 +120,9 @@ class MediaChromeSurface extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
     this.borderRadius,
     this.color,
-    this.showBorder = true,
   });
 
-  /// Fully rounded control pill with no border.
+  /// Fully rounded control pill.
   factory MediaChromeSurface.pill({
     Key? key,
     required Widget child,
@@ -139,7 +137,6 @@ class MediaChromeSurface extends StatelessWidget {
       padding: padding,
       borderRadius: BorderRadius.circular(999),
       color: color ?? Colors.black.withValues(alpha: 0.55),
-      showBorder: false,
       child: child,
     );
   }
@@ -150,9 +147,6 @@ class MediaChromeSurface extends StatelessWidget {
       decoration: BoxDecoration(
         color: color ?? Colors.black.withValues(alpha: 0.55),
         borderRadius: borderRadius ?? BorderRadius.circular(12),
-        border: showBorder
-            ? Border.all(color: Colors.white.withValues(alpha: 0.08))
-            : null,
       ),
       child: Padding(padding: padding, child: child),
     );
