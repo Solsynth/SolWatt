@@ -785,77 +785,133 @@ class FileListView extends HookConsumerWidget {
       final parentPath = pathParts.length <= 1
           ? '/'
           : '/${pathParts.sublist(0, pathParts.length - 1).join('/')}';
-      final breadcrumbs = <Widget>[
-        IconButton(
-          icon: const Icon(Symbols.arrow_upward, size: 18),
-          tooltip: 'back'.tr(),
-          visualDensity: VisualDensity.compact,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-          onPressed: isRefreshing ? null : () => currentPath.value = parentPath,
-        ),
-        const Gap(2),
-        _wrapPathDropTarget(
-          context: context,
-          ref: ref,
-          path: '/',
-          child: buildCrumbPill(
-            onTap: () => currentPath.value = '/',
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Symbols.folder, size: 16, color: scheme.onSurfaceVariant),
-                const Gap(4),
-                Text('root'.tr(), style: ancestorStyle),
-              ],
-            ),
-          ),
-        ),
-      ];
-
-      String currentPathBuilder = '';
-      for (int i = 0; i < pathParts.length; i++) {
-        currentPathBuilder += '/${pathParts[i]}';
-        final path = currentPathBuilder;
-
-        breadcrumbs.add(
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Text(
-              '/',
-              style: TextStyle(
-                fontSize: 13.5,
-                color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
-              ),
-            ),
-          ),
-        );
-        if (i == pathParts.length - 1) {
-          breadcrumbs.add(
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Text(pathParts[i], style: currentCrumbStyle),
-            ),
-          );
-        } else {
-          breadcrumbs.add(
-            _wrapPathDropTarget(
-              context: context,
-              ref: ref,
-              path: path,
-              child: buildCrumbPill(
-                onTap: () => currentPath.value = path,
-                child: Text(pathParts[i], style: ancestorStyle),
-              ),
-            ),
-          );
-        }
-      }
-
-      pathWidget = Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: breadcrumbs,
+      final backButton = IconButton(
+        icon: const Icon(Symbols.arrow_upward, size: 18),
+        tooltip: 'back'.tr(),
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(width: 30, height: 30),
+        onPressed: isRefreshing ? null : () => currentPath.value = parentPath,
       );
+      final rootCrumb = _wrapPathDropTarget(
+        context: context,
+        ref: ref,
+        path: '/',
+        child: buildCrumbPill(
+          onTap: () => currentPath.value = '/',
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Symbols.folder, size: 16, color: scheme.onSurfaceVariant),
+              const Gap(4),
+              Text('root'.tr(), style: ancestorStyle),
+            ],
+          ),
+        ),
+      );
+      final slash = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Text(
+          '/',
+          style: TextStyle(
+            fontSize: 13.5,
+            color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+          ),
+        ),
+      );
+
+      if (context.isCompactScreen) {
+        // Compact screens keep the breadcrumb on one line: ancestors collapse
+        // into a menu and the current folder name ellipsizes instead of wrapping.
+        final ancestors = <({String label, String path})>[];
+        var ancestorPath = '';
+        for (var i = 0; i < pathParts.length - 1; i++) {
+          ancestorPath += '/${pathParts[i]}';
+          ancestors.add((label: pathParts[i], path: ancestorPath));
+        }
+        pathWidget = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            backButton,
+            const Gap(2),
+            rootCrumb,
+            if (ancestors.isNotEmpty)
+              PopupMenuButton<String>(
+                tooltip: 'more'.tr(),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                position: PopupMenuPosition.under,
+                onSelected: (path) => currentPath.value = path,
+                itemBuilder: (context) => [
+                  for (final crumb in ancestors)
+                    PopupMenuItem(
+                      value: crumb.path,
+                      child: Text(
+                        crumb.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ancestorStyle,
+                      ),
+                    ),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 6,
+                  ),
+                  child: Text('…', style: ancestorStyle),
+                ),
+              ),
+            slash,
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: Text(
+                  pathParts.last,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: currentCrumbStyle,
+                ),
+              ),
+            ),
+          ],
+        );
+      } else {
+        final breadcrumbs = <Widget>[backButton, const Gap(2), rootCrumb];
+
+        String currentPathBuilder = '';
+        for (int i = 0; i < pathParts.length; i++) {
+          currentPathBuilder += '/${pathParts[i]}';
+          final path = currentPathBuilder;
+
+          breadcrumbs.add(slash);
+          if (i == pathParts.length - 1) {
+            breadcrumbs.add(
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Text(pathParts[i], style: currentCrumbStyle),
+              ),
+            );
+          } else {
+            breadcrumbs.add(
+              _wrapPathDropTarget(
+                context: context,
+                ref: ref,
+                path: path,
+                child: buildCrumbPill(
+                  onTap: () => currentPath.value = path,
+                  child: Text(pathParts[i], style: ancestorStyle),
+                ),
+              ),
+            );
+          }
+        }
+
+        pathWidget = Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: breadcrumbs,
+        );
+      }
     }
 
     final activeQueryText = queryValue?.trim() ?? '';
