@@ -18,6 +18,7 @@ import 'package:solwatt/ideask/page_doc_page.dart';
 import 'package:solwatt/network.dart';
 import 'package:solwatt/route.dart';
 import 'package:solwatt/shared/widgets/alert.dart';
+import 'package:solwatt/shell/mobile_create_action.dart';
 import 'package:solwatt/shell/workspace_tabs.dart';
 import 'package:solwatt/theme.dart';
 import 'package:solwatt/ui/cloud_files.dart';
@@ -75,12 +76,16 @@ class IdeaskBrowserPage extends ConsumerWidget {
     final breadcrumb = ref.watch(ideaskBreadcrumbProvider).value ?? const [];
 
     if (workspaceId == null) {
-      return PageScaffold(
-        title: 'todo'.tr(),
-        child: EmptyState(
-          icon: Symbols.workspaces,
-          title: 'selectWorkspaceTitle'.tr(),
-          message: 'selectWorkspaceFirst'.tr(),
+      return _withMobileCreateAction(
+        context,
+        ref,
+        PageScaffold(
+          title: 'todo'.tr(),
+          child: EmptyState(
+            icon: Symbols.workspaces,
+            title: 'selectWorkspaceTitle'.tr(),
+            message: 'selectWorkspaceFirst'.tr(),
+          ),
         ),
       );
     }
@@ -93,72 +98,92 @@ class IdeaskBrowserPage extends ConsumerWidget {
         browser.value?.collection?.name ?? 'collection'.tr(),
     };
 
-    return PageScaffold(
-      title: title,
-      subtitle: selection is IdeaskRootSelection ? 'ideaskTree'.tr() : null,
-      maxContentWidth: double.infinity,
-      action: IconButton.filledTonal(
-        tooltip: 'create'.tr(),
-        onPressed: () => showIdeaskCreateSheet(context, ref),
-        icon: const Icon(Symbols.add),
-      ),
-      bottom: selection is IdeaskRootSelection
-          ? null
-          : PreferredSize(
-              preferredSize: const Size.fromHeight(40),
-              child: _IdeaskBreadcrumb(breadcrumb: breadcrumb),
-            ),
-      // The lens owns its own column of documents, so the root is a pane.
-      floatingActionButton: null,
-      actions: [
-        IconButton(
-          tooltip: 'unfiledTasks'.tr(),
-          onPressed: () => context.router.push(TaskListRoute(unfiled: true)),
-          icon: const Icon(Symbols.inbox),
+    return _withMobileCreateAction(
+      context,
+      ref,
+      PageScaffold(
+        title: title,
+        subtitle: selection is IdeaskRootSelection ? 'ideaskTree'.tr() : null,
+        maxContentWidth: double.infinity,
+        action: IconButton.filledTonal(
+          tooltip: 'create'.tr(),
+          onPressed: () => showIdeaskCreateSheet(context, ref),
+          icon: const Icon(Symbols.add),
         ),
-      ],
-      child: browser.when(
-        loading: () => const PageLoading(),
-        error: (error, _) => PageError(
-          message: wattApiErrorMessage(error),
-          onRetry: () => ref.invalidate(ideaskBrowserProvider),
-        ),
-        data: (state) {
-          // A collection is a document of its own: its rows are a table, not
-          // the folder browser's tiles.
-          if (state.collection case final collection?) {
-            return _CollectionOverview(collection: collection);
-          }
-          if (state.isEmpty) {
-            return EmptyState(
-              icon: Symbols.folder_open,
-              title: 'noTreeNodes'.tr(),
-              message: 'createSomethingToOrganize'.tr(),
-              action: FilledButton.icon(
-                onPressed: () => showIdeaskCreateSheet(context, ref),
-                icon: const Icon(Symbols.add),
-                label: Text('create'.tr()),
+        bottom: selection is IdeaskRootSelection
+            ? null
+            : PreferredSize(
+                preferredSize: const Size.fromHeight(40),
+                child: _IdeaskBreadcrumb(breadcrumb: breadcrumb),
               ),
+        // The lens owns its own column of documents, so the root is a pane.
+        floatingActionButton: null,
+        actions: [
+          IconButton(
+            tooltip: 'unfiledTasks'.tr(),
+            onPressed: () => context.router.push(TaskListRoute(unfiled: true)),
+            icon: const Icon(Symbols.inbox),
+          ),
+        ],
+        child: browser.when(
+          loading: () => const PageLoading(),
+          error: (error, _) => PageError(
+            message: wattApiErrorMessage(error),
+            onRetry: () => ref.invalidate(ideaskBrowserProvider),
+          ),
+          data: (state) {
+            // A collection is a document of its own: its rows are a table, not
+            // the folder browser's tiles.
+            if (state.collection case final collection?) {
+              return _CollectionOverview(collection: collection);
+            }
+            if (state.isEmpty) {
+              return EmptyState(
+                icon: Symbols.folder_open,
+                title: 'noTreeNodes'.tr(),
+                message: 'createSomethingToOrganize'.tr(),
+                action: FilledButton.icon(
+                  onPressed: () => showIdeaskCreateSheet(context, ref),
+                  icon: const Icon(Symbols.add),
+                  label: Text('create'.tr()),
+                ),
+              );
+            }
+            final entries = <_IdeaskEntry>[
+              for (final folder in state.folders) _IdeaskEntry.folder(folder),
+              for (final collection in state.collections)
+                _IdeaskEntry.collection(collection),
+              for (final page in state.pages) _IdeaskEntry.page(page),
+            ];
+            return ListView.separated(
+              padding: EdgeInsets.only(
+                bottom: 24 + MediaQuery.paddingOf(context).bottom,
+              ),
+              itemCount: entries.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (context, index) =>
+                  _IdeaskRow(entry: entries[index]),
             );
-          }
-          final entries = <_IdeaskEntry>[
-            for (final folder in state.folders) _IdeaskEntry.folder(folder),
-            for (final collection in state.collections)
-              _IdeaskEntry.collection(collection),
-            for (final page in state.pages) _IdeaskEntry.page(page),
-          ];
-          return ListView.separated(
-            padding: EdgeInsets.only(
-              bottom: 24 + MediaQuery.paddingOf(context).bottom,
-            ),
-            itemCount: entries.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (context, index) => _IdeaskRow(entry: entries[index]),
-          );
-        },
+          },
+        ),
       ),
     );
   }
+}
+
+Widget _withMobileCreateAction(
+  BuildContext context,
+  WidgetRef ref,
+  Widget child,
+) {
+  return MobileCreateActionScope(
+    lens: WorkspaceLens.todo,
+    action: MobileCreateAction(
+      tooltip: 'create'.tr(),
+      onPressed: () => showIdeaskCreateSheet(context, ref),
+    ),
+    child: child,
+  );
 }
 
 /// One browser row: a folder, a collection, or a page.

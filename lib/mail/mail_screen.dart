@@ -39,6 +39,7 @@ import 'package:solwatt/workspace/workspace_search.dart';
 import 'package:solwatt/workspace/workspace_state.dart';
 import 'package:solwatt/route.dart';
 import 'package:solwatt/shared/widgets/double_click_detector.dart';
+import 'package:solwatt/shell/mobile_create_action.dart';
 import 'package:solwatt/shell/workspace_tabs.dart';
 import 'package:solwatt/theme.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -665,8 +666,11 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
     required String folder,
   }) {
     final wide = isWideScreen(context);
+    final mobile = SolWorkspaceGeometry.isMobile(context);
     final activeFilters = _activeMailFilters;
-    final compose = _selecting
+    // A phone's bottom bar carries the create action, so the list keeps its
+    // own compose FAB only from tablet width up.
+    final compose = _selecting || mobile
         ? null
         : FloatingActionButton(
             heroTag: 'mail-compose-fab',
@@ -765,25 +769,34 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
 
     // A phone gets the bare list under an app bar: the inset card only reads
     // as a pane when the detail view sits next to it.
-    if (!wide) {
-      return Scaffold(
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        appBar: _buildMailAppBar(folder: folder),
-        body: list,
-        floatingActionButton: compose,
-      );
-    }
-    return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(SolRadius.md),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          list,
-          if (compose != null)
-            Positioned(right: 16, bottom: 16, child: compose),
-        ],
+    final content = !wide
+        ? Scaffold(
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            appBar: _buildMailAppBar(folder: folder),
+            body: list,
+            floatingActionButton: compose,
+          )
+        : Material(
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(SolRadius.md),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(
+              children: [
+                list,
+                if (compose != null)
+                  Positioned(right: 16, bottom: 16, child: compose),
+              ],
+            ),
+          );
+
+    return MobileCreateActionScope(
+      lens: WorkspaceLens.mail,
+      action: MobileCreateAction(
+        tooltip: 'compose'.tr(),
+        onPressed: _selecting ? null : _composeFromMobileBar,
       ),
+      changes: [_selecting],
+      child: content,
     );
   }
 
@@ -1066,6 +1079,9 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
       context.router.push(route);
     }
   }
+
+  /// The phone bottom bar's plus: the same composer the FAB opens.
+  void _composeFromMobileBar() => _compose(context);
 
   /// Resumes [draft] in the composer, on the pane beside the list on a wide
   /// screen and as a pushed page on a phone, the same way a new message opens.

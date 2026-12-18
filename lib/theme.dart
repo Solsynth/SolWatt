@@ -62,6 +62,11 @@ abstract final class SolWorkspaceGeometry {
 
   static const double desktopBreakpoint = 1024;
   static const double tabletBreakpoint = 600;
+
+  /// Whether the shell is in its phone layout (below [tabletBreakpoint]),
+  /// where the bottom bar owns global create and lens pages drop their FABs.
+  static bool isMobile(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < tabletBreakpoint;
 }
 
 /// Motion tokens for the workspace's structural changes — panels opening and

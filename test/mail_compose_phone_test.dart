@@ -127,11 +127,9 @@ void main() {
       'keyboard never covers the header', (tester) async {
     await _pumpPhone(tester);
     // A phone's shell has no per-lens FAB: the bottom bar's round create
-    // action opens the quick-create sheet, whose "Compose email" pushes the
-    // composer route.
-    await tester.tap(find.byTooltip('New'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Compose email'));
+    // action is the Mail lens' compose action and pushes the composer route
+    // directly.
+    await tester.tap(find.byTooltip('Compose'));
     await tester.pumpAndSettle();
 
     final sheet = tester.getRect(

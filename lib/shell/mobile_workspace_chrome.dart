@@ -12,6 +12,7 @@ import 'package:solwatt/drive/widgets/storage_meter.dart';
 import 'package:solwatt/network.dart';
 import 'package:solwatt/route.dart';
 import 'package:solwatt/shared/widgets/pill_surface.dart';
+import 'package:solwatt/shell/mobile_create_action.dart';
 import 'package:solwatt/theme.dart';
 import 'package:solwatt/ui/account_avatar.dart';
 import 'package:solwatt/workspace/components/workspace_header.dart';
@@ -279,6 +280,11 @@ class MobileBottomNavBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final pageAction = ref.watch(
+      mobileCreateActionsProvider.select(
+        (actions) => actions[activeLens]?.action,
+      ),
+    );
     return Row(
       children: [
         _CircleBarAction(
@@ -310,11 +316,16 @@ class MobileBottomNavBar extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: SolSpace.sm),
+        // A page that owns a create action (Mail compose, Drive uploads,
+        // Ideask create) lends it to the button; the root lenses without one
+        // keep the quick-create sheet.
         _CircleBarAction(
-          tooltip: 'new'.tr(),
+          tooltip: pageAction?.tooltip ?? 'new'.tr(),
           icon: Symbols.add_rounded,
           primary: true,
-          onPressed: () => _showQuickCreateSheet(context, ref),
+          onPressed: pageAction != null
+              ? pageAction.onPressed
+              : () => _showQuickCreateSheet(context, ref),
         ),
       ],
     );
@@ -435,7 +446,10 @@ class _NavPillDestination extends StatelessWidget {
 class _CircleBarAction extends StatelessWidget {
   final IconData icon;
   final String tooltip;
-  final VoidCallback onPressed;
+
+  /// Null paints the action disabled, for a page whose create action is
+  /// temporarily unavailable (for example while a list is multi-selecting).
+  final VoidCallback? onPressed;
 
   /// The create action is the row's primary; the drawer stays tonal.
   final bool primary;
@@ -450,6 +464,7 @@ class _CircleBarAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final foreground = primary ? scheme.onPrimary : scheme.onSurfaceVariant;
 
     return Tooltip(
       message: tooltip,
@@ -466,7 +481,9 @@ class _CircleBarAction extends StatelessWidget {
             child: Icon(
               icon,
               size: 24,
-              color: primary ? scheme.onPrimary : scheme.onSurfaceVariant,
+              color: onPressed == null
+                  ? foreground.withValues(alpha: 0.38)
+                  : foreground,
             ),
           ),
         ),

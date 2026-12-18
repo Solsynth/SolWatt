@@ -30,6 +30,7 @@ import 'package:solwatt/workspace/workspace_models.dart';
 import 'package:solwatt/core/widgets/content/file_viewer_contents.dart';
 import 'package:solwatt/shared/widgets/content/media_playback.dart';
 import 'package:solwatt/shared/widgets/responsive_sidebar.dart';
+import 'package:solwatt/shell/mobile_create_action.dart';
 import 'package:solwatt/drive/widgets/file_list_view.dart';
 import 'package:solwatt/core/widgets/content/file_info_sheet.dart';
 import 'package:solwatt/drive/file_permissions.dart';
@@ -859,6 +860,28 @@ class FileListScreen extends HookConsumerWidget {
       borderSide: BorderSide.none,
     );
 
+    // A phone's bottom bar carries the create action; the browser keeps its
+    // own FAB only where that bar is absent.
+    final mobile = SolWorkspaceGeometry.isMobile(context);
+    VoidCallback? mobileAddAction;
+    if (modeValue == FileListMode.normal &&
+        !isSelectionModeValue &&
+        activeTab != null &&
+        currentPath != null &&
+        selectedPool != null) {
+      final tab = activeTab;
+      final path = currentPath;
+      final pool = selectedPool;
+      mobileAddAction = () => _showActionBottomSheet(
+        context,
+        ref,
+        tab.id,
+        path,
+        pool,
+        activeWorkspaceId,
+      );
+    }
+
     final mainContent = AppScaffold(
       appBar: AppBar(
         titleSpacing: isWideScreen(context) ? SolSpace.xl : null,
@@ -1001,20 +1024,14 @@ class FileListScreen extends HookConsumerWidget {
         ],
       ),
       floatingActionButton:
-          modeValue == FileListMode.normal &&
+          !mobile &&
+              modeValue == FileListMode.normal &&
               activeTab != null &&
               currentPath != null &&
               selectedPool != null &&
               !isSelectionModeValue
           ? FloatingActionButton(
-              onPressed: () => _showActionBottomSheet(
-                context,
-                ref,
-                activeTab.id,
-                currentPath,
-                selectedPool,
-                activeWorkspaceId,
-              ),
+              onPressed: mobileAddAction,
               tooltip: 'addFilesOrCreateDirectory'.tr(),
               child: const Icon(Symbols.add),
             )
@@ -1022,14 +1039,29 @@ class FileListScreen extends HookConsumerWidget {
       body: droppableBody,
     );
 
-    return ResponsiveSidebar(
-      showSidebar: showSidebar,
-      sidebarWidth: 320,
-      minWideSidebarWidth: 280,
-      maxWideSidebarWidth: 400,
-      sidebarContent: sidebarContent,
-      drawerBuilder: drawerBuilder,
-      mainContent: mainContent,
+    return MobileCreateActionScope(
+      lens: WorkspaceLens.drive,
+      action: MobileCreateAction(
+        tooltip: 'addFilesOrCreateDirectory'.tr(),
+        onPressed: mobileAddAction,
+      ),
+      changes: [
+        activeTab?.id,
+        currentPathValue,
+        selectedPoolValue?.id,
+        modeValue,
+        isSelectionModeValue,
+        activeWorkspaceId,
+      ],
+      child: ResponsiveSidebar(
+        showSidebar: showSidebar,
+        sidebarWidth: 320,
+        minWideSidebarWidth: 280,
+        maxWideSidebarWidth: 400,
+        sidebarContent: sidebarContent,
+        drawerBuilder: drawerBuilder,
+        mainContent: mainContent,
+      ),
     );
   }
 
