@@ -260,19 +260,20 @@ class SolWattPushService {
       '[SolWattPush] Notification permission: '
       '${permission.authorizationStatus}.',
     );
-    // macOS: FCM-managed APNs registration like MaidKit — re-enable
-    // auto-init so the plugin's native setter calls
-    // registerForRemoteNotifications(). iOS deliberately keeps
-    // FirebaseMessagingAutoInitEnabled = NO (Info.plist): APNs is used
-    // directly, so the token below comes from the native registration.
-    if (Platform.isMacOS) {
+    // iOS/macOS: enable FCM auto-init so the plugin's native setter calls
+    // registerForRemoteNotifications(); without it getAPNSToken() stays null
+    // because the plugin only forwards the APNs token to FIRMessaging while
+    // auto-init is enabled.
+    if (Platform.isIOS || Platform.isMacOS) {
       await FirebaseMessaging.instance.setAutoInitEnabled(true);
       debugPrint('[SolWattPush] Requested native APNs registration.');
     }
     final deviceName = await _deviceName();
+    // Attach before waiting for the token so a late token-refresh event can
+    // still register this device instead of leaving it waiting forever.
+    _attachListeners();
 
     if (Platform.isAndroid) {
-      _attachListeners();
       final token = await FirebaseMessaging.instance.getToken();
       debugPrint(
         token == null || token.isEmpty
@@ -300,7 +301,6 @@ class SolWattPushService {
           ? '[SolWattPush] APNs token was empty.'
           : '[SolWattPush] APNs token obtained.',
     );
-    _attachListeners();
     if (apnsToken != null && apnsToken.isNotEmpty) {
       await _registerToken(
         apnsToken,

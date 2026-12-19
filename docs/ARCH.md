@@ -619,11 +619,9 @@ PUT /metoer/notifications/subscription
 Platform behavior:
 
 - **Android**: FCM token, `provider: fcm`. Auto-init on.
-- **iOS**: APNs token reported directly; `FirebaseMessagingAutoInitEnabled =
-  NO` in `Info.plist` (no FCM token registration). The APNs token comes from
-  the native registration.
-- **macOS**: FCM-managed APNs registration like MaidKit (auto-init re-enabled
-  at registration time).
+- **iOS / macOS**: APNs token reported directly. Registration enables FCM
+  auto-init (`setAutoInitEnabled(true)`) so the plugin calls
+  `registerForRemoteNotifications()` and `getAPNSToken()` returns the token.
 - **Linux / Windows / web**: no firebase_core support — the in-app Metoer
   feed over the websocket is the only notification surface.
 
