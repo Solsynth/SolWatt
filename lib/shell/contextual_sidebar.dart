@@ -1,6 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -23,11 +22,11 @@ import 'package:solwatt/workspace/workspace_state.dart';
 /// 1. `Favorites` — one shared list across mail, folders, pages and drive
 ///    files. Drive bookmarks live on the filesystem service, so they follow the
 ///    reader between devices; the rest are local workspace references.
-/// 2. The active [WorkspaceLens]'s own tree. For Drive that tree is the drop
-///    target that saves mail attachments and the recent files; the pane switch
-///    and the storage meter dock to the column's bottom edge instead, where
-///    they stay reachable. Lenses without a tree of their own (Profile,
-///    Settings) hide this column entirely — it would only repeat the rail.
+/// 2. The active [WorkspaceLens]'s own tree. For Drive that tree is the root
+///    row and the recent files; the pane switch and the storage meter dock to
+///    the column's bottom edge instead, where they stay reachable. Lenses
+///    without a tree of their own (Profile, Settings) hide this column
+///    entirely — it would only repeat the rail.
 class ContextualSidebar extends ConsumerWidget {
   final WorkspaceLens activeLens;
   final ValueChanged<WorkspaceLens> onSelectLens;
@@ -171,13 +170,12 @@ class ContextualSidebar extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Saving a mail attachment into Drive is a drop, so the drop
-            // target is the row itself.
             _SidebarIsland(
-              child: _DriveDropRow(
-                label: 'allFiles'.tr(),
-                icon: Symbols.folder_rounded,
+              child: WorkspaceListRow(
+                compact: true,
+                leading: const Icon(Symbols.folder_rounded, size: 16),
                 selected: driveMode == FileListMode.normal,
+                title: Text('allFiles'.tr()),
                 onTap: () {
                   ref
                       .read(driveBrowseModeProvider.notifier)
@@ -361,65 +359,6 @@ class _DriveDock extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// A Drive destination row. Saving a mail attachment is a drop, so the row
-/// carries the drop target itself rather than a "save" dialog.
-class _DriveDropRow extends ConsumerWidget {
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _DriveDropRow({
-    required this.label,
-    required this.icon,
-    this.selected = false,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
-    final row = WorkspaceListRow(
-      compact: true,
-      selected: selected,
-      leading: Icon(icon, size: 16),
-      title: Text(label),
-      onTap: onTap,
-    );
-
-    return DragTarget<WorkspaceEntityRef>(
-      onWillAcceptWithDetails: (details) =>
-          details.data.isAttachment ||
-          details.data.domain == WorkspaceDomain.mail,
-      onAcceptWithDetails: (details) {
-        HapticFeedback.selectionClick();
-        ref
-            .read(savedAttachmentIdsProvider.notifier)
-            .markSaved(details.data.id);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'savedToDrive'.tr(namedArgs: {'name': details.data.title}),
-            ),
-          ),
-        );
-      },
-      builder: (context, candidateData, rejectedData) {
-        final hovered = candidateData.isNotEmpty;
-        return Container(
-          decoration: hovered
-              ? BoxDecoration(
-                  color: scheme.primaryContainer.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(SolRadius.sm),
-                )
-              : null,
-          child: row,
-        );
-      },
     );
   }
 }

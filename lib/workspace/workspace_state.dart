@@ -307,24 +307,6 @@ class BacklinksNotifier extends Notifier<List<CrossDomainLink>> {
 }
 
 // ---------------------------------------------------------------------------
-// Saved Attachments Tracking (Mail Attachment -> Drive)
-// ---------------------------------------------------------------------------
-
-final savedAttachmentIdsProvider =
-    NotifierProvider<SavedAttachmentIdsNotifier, Set<String>>(
-      SavedAttachmentIdsNotifier.new,
-    );
-
-class SavedAttachmentIdsNotifier extends Notifier<Set<String>> {
-  @override
-  Set<String> build() => const {};
-
-  void markSaved(String attachmentKey) {
-    state = {...state, attachmentKey};
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Recent Items (for Mobile Workspace Switcher & Peek)
 // ---------------------------------------------------------------------------
 

@@ -102,8 +102,6 @@ class WorkspaceEntityRef {
   final String? subtitle;
   final String? status;
   final bool isCompleted;
-  final bool isAttachment;
-  final bool isSavedToDrive;
   final String? badgeText;
   final String? mimeType;
   final int? byteSize;
@@ -116,8 +114,6 @@ class WorkspaceEntityRef {
     this.subtitle,
     this.status,
     this.isCompleted = false,
-    this.isAttachment = false,
-    this.isSavedToDrive = true,
     this.badgeText,
     this.mimeType,
     this.byteSize,
@@ -133,8 +129,6 @@ class WorkspaceEntityRef {
     String? subtitle,
     String? status,
     bool? isCompleted,
-    bool? isAttachment,
-    bool? isSavedToDrive,
     String? badgeText,
     String? mimeType,
     int? byteSize,
@@ -147,8 +141,6 @@ class WorkspaceEntityRef {
       subtitle: subtitle ?? this.subtitle,
       status: status ?? this.status,
       isCompleted: isCompleted ?? this.isCompleted,
-      isAttachment: isAttachment ?? this.isAttachment,
-      isSavedToDrive: isSavedToDrive ?? this.isSavedToDrive,
       badgeText: badgeText ?? this.badgeText,
       mimeType: mimeType ?? this.mimeType,
       byteSize: byteSize ?? this.byteSize,
@@ -163,8 +155,6 @@ class WorkspaceEntityRef {
     if (subtitle != null) 'subtitle': subtitle,
     if (status != null) 'status': status,
     'isCompleted': isCompleted,
-    'isAttachment': isAttachment,
-    'isSavedToDrive': isSavedToDrive,
     if (badgeText != null) 'badgeText': badgeText,
     if (mimeType != null) 'mimeType': mimeType,
     if (byteSize != null) 'byteSize': byteSize,
@@ -184,8 +174,6 @@ class WorkspaceEntityRef {
       subtitle: json['subtitle'] as String?,
       status: json['status'] as String?,
       isCompleted: json['isCompleted'] as bool? ?? false,
-      isAttachment: json['isAttachment'] as bool? ?? false,
-      isSavedToDrive: json['isSavedToDrive'] as bool? ?? true,
       badgeText: json['badgeText'] as String?,
       mimeType: json['mimeType'] as String?,
       byteSize: json['byteSize'] as int?,
@@ -200,12 +188,10 @@ class WorkspaceEntityRef {
           id == other.id &&
           domain == other.domain &&
           title == other.title &&
-          isCompleted == other.isCompleted &&
-          isSavedToDrive == other.isSavedToDrive;
+          isCompleted == other.isCompleted;
 
   @override
-  int get hashCode =>
-      Object.hash(id, domain, title, isCompleted, isSavedToDrive);
+  int get hashCode => Object.hash(id, domain, title, isCompleted);
 }
 
 /// A cross-domain link between two entities for [RelatedItemsStrip].

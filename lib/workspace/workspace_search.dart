@@ -152,7 +152,6 @@ List<WorkspaceEntityRef> searchWorkspaceEntities(
             subtitle: file.mimeType,
             byteSize: file.size,
             mimeType: file.mimeType,
-            isSavedToDrive: true,
           ),
         );
         count++;

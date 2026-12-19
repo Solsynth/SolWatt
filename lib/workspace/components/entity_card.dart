@@ -1,6 +1,4 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -11,15 +9,12 @@ import 'package:solwatt/workspace/workspace_state.dart';
 /// Full-width interactive block card inside Pages, Mail bodies, Mail
 /// attachments, Drive previews, or Peek drawers.
 ///
-/// Mail attachments and Drive files render with this exact same [EntityCard]
-/// layout; unsaved Mail attachments show a subtle `Attachment` badge alongside
-/// a 1-tap `Save to Drive` button without altering the card structure.
+/// The card is the whole control: tapping it opens [onTap]'s destination, or
+/// Peek when no explicit destination is given.
 class EntityCard extends ConsumerWidget {
   final WorkspaceEntityRef entity;
   final VoidCallback? onTap;
   final VoidCallback? onToggleComplete;
-  final VoidCallback? onSaveToDrive;
-  final VoidCallback? onDownloadOrPreview;
   final bool compact;
 
   const EntityCard({
@@ -27,21 +22,12 @@ class EntityCard extends ConsumerWidget {
     required this.entity,
     this.onTap,
     this.onToggleComplete,
-    this.onSaveToDrive,
-    this.onDownloadOrPreview,
     this.compact = false,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
-    final savedAttachments = ref.watch(savedAttachmentIdsProvider);
-    final isSaved =
-        entity.isSavedToDrive || savedAttachments.contains(entity.id);
-    final showAttachmentBadge =
-        entity.domain == WorkspaceDomain.drive &&
-        entity.isAttachment &&
-        !isSaved;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -83,27 +69,7 @@ class EntityCard extends ConsumerWidget {
                                 ),
                           ),
                         ),
-                        if (showAttachmentBadge) ...[
-                          const SizedBox(width: SolSpace.sm),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: scheme.secondaryContainer,
-                              borderRadius: BorderRadius.circular(SolRadius.xs),
-                            ),
-                            child: Text(
-                              'Attachment',
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(
-                                    color: scheme.onSecondaryContainer,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                            ),
-                          ),
-                        ] else if (entity.badgeText != null) ...[
+                        if (entity.badgeText != null) ...[
                           const SizedBox(width: SolSpace.sm),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -136,8 +102,6 @@ class EntityCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: SolSpace.sm),
-              ..._buildTrailingActions(context, ref, scheme, isSaved),
             ],
           ),
         ),
@@ -190,54 +154,6 @@ class EntityCard extends ConsumerWidget {
     }
     if (parts.isEmpty) return entity.domain.label;
     return parts.join(' · ');
-  }
-
-  List<Widget> _buildTrailingActions(
-    BuildContext context,
-    WidgetRef ref,
-    ColorScheme scheme,
-    bool isSaved,
-  ) {
-    final actions = <Widget>[];
-    if (entity.domain == WorkspaceDomain.drive &&
-        entity.isAttachment &&
-        !isSaved) {
-      actions.add(
-        FilledButton.tonalIcon(
-          onPressed: () {
-            HapticFeedback.selectionClick();
-            ref.read(savedAttachmentIdsProvider.notifier).markSaved(entity.id);
-            onSaveToDrive?.call();
-          },
-          icon: const Icon(Symbols.cloud_upload_rounded, size: 16),
-          label: Text('saveToDrive'.tr()),
-          style: FilledButton.styleFrom(
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          ),
-        ),
-      );
-    } else if (entity.domain == WorkspaceDomain.drive &&
-        onDownloadOrPreview != null) {
-      actions.add(
-        IconButton(
-          onPressed: onDownloadOrPreview,
-          icon: const Icon(Symbols.download_rounded, size: 18),
-          tooltip: 'download'.tr(),
-          visualDensity: VisualDensity.compact,
-        ),
-      );
-    }
-
-    actions.add(
-      IconButton(
-        onPressed: () => ref.read(peekProvider.notifier).open(entity),
-        icon: const Icon(Symbols.dock_to_right_rounded, size: 18),
-        tooltip: 'openInPeek'.tr(),
-        visualDensity: VisualDensity.compact,
-      ),
-    );
-    return actions;
   }
 
   static IconData _fileIcon(String? mime) {

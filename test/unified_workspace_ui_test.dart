@@ -310,7 +310,7 @@ void main() {
     },
   );
 
-  testWidgets('EntityCard renders Mail Attachment with 1-tap Save to Drive', (
+  testWidgets('EntityCard taps directly with no save or peek actions', (
     tester,
   ) async {
     final container = await _makeContainer();
@@ -322,31 +322,31 @@ void main() {
       title: 'Proposal.pdf',
       mimeType: 'application/pdf',
       byteSize: 2048,
-      isAttachment: true,
-      isSavedToDrive: false,
     );
+    var taps = 0;
 
     await tester.pumpWidget(
       _wrapApp(
         container,
-        const Scaffold(
+        Scaffold(
           body: Padding(
-            padding: EdgeInsets.all(16),
-            child: EntityCard(entity: attachment),
+            padding: const EdgeInsets.all(16),
+            child: EntityCard(entity: attachment, onTap: () => taps++),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Attachment'), findsOneWidget);
-    expect(find.text('Save to Drive'), findsOneWidget);
+    expect(find.text('Attachment'), findsNothing);
+    expect(find.text('Save to Drive'), findsNothing);
+    expect(find.byType(IconButton), findsNothing);
 
-    await tester.tap(find.text('Save to Drive'));
+    await tester.tap(find.text('Proposal.pdf'));
     await tester.pumpAndSettle();
 
-    expect(container.read(savedAttachmentIdsProvider), contains('att-42'));
-    expect(find.text('Attachment'), findsNothing);
+    expect(taps, 1);
+    expect(container.read(peekProvider).isOpen, isFalse);
   });
 
   testWidgets(

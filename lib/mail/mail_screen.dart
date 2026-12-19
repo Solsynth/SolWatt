@@ -4556,19 +4556,17 @@ class _EmailFooter extends StatelessWidget {
             const SizedBox(height: 8),
             // Standard file row: a tap opens the file detail page directly.
             for (final file in email.attachments) ...[
-              Builder(
-                builder: (context) => EntityCard(
-                  entity: WorkspaceEntityRef(
-                    id: file.id,
-                    domain: WorkspaceDomain.drive,
-                    title: file.name,
-                    subtitle: file.mimeType,
-                    mimeType: file.mimeType,
-                    byteSize: file.size,
-                  ),
-                  compact: true,
-                  onTap: () => openFileDetail(context, id: file.id),
+              EntityCard(
+                entity: WorkspaceEntityRef(
+                  id: file.id,
+                  domain: WorkspaceDomain.drive,
+                  title: file.name,
+                  subtitle: file.mimeType,
+                  mimeType: file.mimeType,
+                  byteSize: file.size,
                 ),
+                compact: true,
+                onTap: () => openFileDetail(context, id: file.id),
               ),
               const SizedBox(height: 8),
             ],
