@@ -23,6 +23,7 @@ import 'package:super_context_menu/super_context_menu.dart';
 
 import 'package:solwatt/core/utils/file_types.dart';
 import 'package:solwatt/core/widgets/content/cloud_file_lightbox.dart';
+import 'package:solwatt/core/widgets/content/file_detail_window.dart';
 import 'package:solwatt/mail/email_contrast.dart';
 import 'package:solwatt/mail/mail_address_suggestion.dart';
 import 'package:solwatt/network.dart';
@@ -4553,44 +4554,21 @@ class _EmailFooter extends StatelessWidget {
           if (email.attachments.isNotEmpty) ...[
             Text('attachments'.tr(), style: text.titleSmall),
             const SizedBox(height: 8),
-            // Unified EntityCard rendering for Mail attachments (identical to
-            // Drive files) with Attachment badge + 1-tap Save to Drive.
+            // Standard file row: a tap opens the file detail page directly.
             for (final file in email.attachments) ...[
               Builder(
-                builder: (context) {
-                  final fileEntity = WorkspaceEntityRef(
+                builder: (context) => EntityCard(
+                  entity: WorkspaceEntityRef(
                     id: file.id,
                     domain: WorkspaceDomain.drive,
                     title: file.name,
                     subtitle: file.mimeType,
                     mimeType: file.mimeType,
                     byteSize: file.size,
-                    isAttachment: true,
-                    isSavedToDrive: false,
-                  );
-                  return Draggable<WorkspaceEntityRef>(
-                    data: fileEntity,
-                    feedback: Material(
-                      elevation: 6,
-                      borderRadius: BorderRadius.circular(SolRadius.sm),
-                      child: SizedBox(
-                        width: 280,
-                        child: EntityCard(entity: fileEntity, compact: true),
-                      ),
-                    ),
-                    child: EntityCard(
-                      entity: fileEntity,
-                      compact: true,
-                      onSaveToDrive: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Saved "${file.name}" to Drive'),
-                          ),
-                        );
-                      },
-                    ),
-                  );
-                },
+                  ),
+                  compact: true,
+                  onTap: () => openFileDetail(context, id: file.id),
+                ),
               ),
               const SizedBox(height: 8),
             ],
