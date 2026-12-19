@@ -16,6 +16,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:solwatt/app_logging.dart';
 import 'package:solwatt/core/auth_wiring.dart';
 import 'package:solwatt/core/config.dart';
+import 'package:solwatt/core/context_menu_context.dart';
 import 'package:solwatt/core/desktop_multiview.dart';
 import 'package:solwatt/core/desktop_window.dart';
 import 'package:solwatt/core/desktop_window_observer.dart';
@@ -80,6 +81,9 @@ Future<void> main() async {
   }
 
   final preferences = await SharedPreferences.getInstance();
+
+  // Must finish before the first ContextMenuWidget mounts; see the helper.
+  await ensureNativeContextMenuReady();
 
   // One container for every window. `multiview_desktop` runs all views in this
   // isolate, so secondary windows read and write the same providers instead of

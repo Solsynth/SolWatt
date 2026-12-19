@@ -157,12 +157,26 @@ everywhere else, while `openCloudFileLightboxWindow` in
 in a frameless window. The drive tab's app bar also offers "Open in new window"
 while a file is open in its pane.
 
-Known upstream noise: on macOS, `super_context_menu`'s
-`irondash_engine_context` can log one `invalid engine handle` exception when a
-context-menu widget mounts before the multi-view engine has registered its
-view. It is the race tracked in irondash#81, also present in Solian; the app
-continues running and menus initialise on the next launch boundary. Do not add
-a retry loop for it.
+Multi-window context menus and other view-dependent plugins: once
+`enableMultiView()` runs on the macOS engine, the first `FlutterViewController`
+is registered under view identifier 1 while `FlutterEngineRegistrar.view`
+still asks for identifier 0. Every `registrar.view` therefore read nil, so
+`irondash_engine_context` recorded no FlutterView and
+`super_native_extensions`' native `newContext` always failed with
+`invalid engine handle`; every context-menu attempt then threw
+`platformContextNotFound` (and plugins like desktop_drop/file_picker also lost
+the host view). `MainViewPluginRegistry` / `MainViewPluginRegistrar` in
+`macos/SolWatt/MainFlutterWindow.swift` wrap the controller registry and
+return the main window's inner `FlutterViewController.flutterView` (not the
+outer `FlutterViewWrapper` that `viewController.view` returns) for
+`registrar.view`, matching what AppKit delivers mouse events to.
+There is still an async window while irondash populates its registry from a
+main-queue block after plugin registration, and `super_native_extensions`
+caches its `MenuContext` instance before `initialize()` succeeds; if that
+first init loses the race, the cached instance stays without a native context.
+`main` therefore awaits `ensureNativeContextMenuReady()`
+(`core/context_menu_context.dart`) before mounting the app, re-running
+`initialize()` on the cached instance until native `newContext` completes.
 
 `createSolWattTheme()` is the shared light/dark Material 3 theme. It follows
 Island's baseline component and platform-transition settings, but seeds its

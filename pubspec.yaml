@@ -113,6 +113,9 @@ dependencies:
   # context that cannot resolve the engine handle under multiview_desktop, which
   # leaves context menus uninitialised on every window.
   super_context_menu: ^0.9.1
+  # Direct for `core/context_menu_context.dart`, which primes the native menu
+  # context before the first ContextMenuWidget mounts.
+  super_native_extensions: ^0.9.1
   file_saver: ^0.7.0
   # Push notifications (Android/iOS/macOS): FCM token registration with the
   # Solar Network Metoer gateway, mirroring MaidKit's maidcafe_push service.
@@ -182,6 +185,7 @@ dev_dependencies:
   auto_route_generator: ^10.7.0
   freezed: ^4.0.3
   flutter_launcher_icons: ^0.14.4
+  irondash_message_channel: ^0.7.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
