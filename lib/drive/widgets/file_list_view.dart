@@ -736,6 +736,8 @@ class FileListView extends HookConsumerWidget {
       color: scheme.onSurface,
     );
 
+    final compact = context.isCompactScreen;
+
     Widget buildCrumbPill({required Widget child, VoidCallback? onTap}) {
       return InkWell(
         borderRadius: BorderRadius.circular(10),
@@ -754,7 +756,14 @@ class FileListView extends HookConsumerWidget {
         children: [
           Icon(Symbols.inventory_2, size: 18, color: scheme.onSurfaceVariant),
           const Gap(6),
-          Text('unindexedFiles'.tr(), style: currentCrumbStyle),
+          Flexible(
+            child: Text(
+              'unindexedFiles'.tr(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: currentCrumbStyle,
+            ),
+          ),
         ],
       );
     } else if (currentPathValue == '/') {
@@ -769,7 +778,14 @@ class FileListView extends HookConsumerWidget {
             children: [
               Icon(Symbols.folder, size: 18, color: scheme.primary),
               const Gap(6),
-              Text('rootDirectory'.tr(), style: currentCrumbStyle),
+              Flexible(
+                child: Text(
+                  'rootDirectory'.tr(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: currentCrumbStyle,
+                ),
+              ),
             ],
           ),
         ),
@@ -817,7 +833,7 @@ class FileListView extends HookConsumerWidget {
         ),
       );
 
-      if (context.isCompactScreen) {
+      if (compact) {
         // Compact screens keep the breadcrumb on one line: ancestors collapse
         // into a menu and the current folder name ellipsizes instead of wrapping.
         final ancestors = <({String label, String path})>[];
@@ -827,7 +843,6 @@ class FileListView extends HookConsumerWidget {
           ancestors.add((label: pathParts[i], path: ancestorPath));
         }
         pathWidget = Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
             backButton,
             const Gap(2),
@@ -860,7 +875,7 @@ class FileListView extends HookConsumerWidget {
                 ),
               ),
             slash,
-            Flexible(
+            Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: Text(
@@ -912,6 +927,58 @@ class FileListView extends HookConsumerWidget {
     }
 
     final activeQueryText = queryValue?.trim() ?? '';
+    final effectiveViewMode =
+        modeValue == FileListMode.unindexed &&
+            viewModeValue == FileListViewMode.columns
+        ? FileListViewMode.list
+        : viewModeValue;
+    final viewModeOptions = <FileListViewMode>[
+      FileListViewMode.list,
+      FileListViewMode.grid,
+      if (modeValue == FileListMode.normal) FileListViewMode.columns,
+      FileListViewMode.waterfall,
+    ];
+    IconData viewModeIcon(FileListViewMode mode) => switch (mode) {
+      FileListViewMode.list => Symbols.list,
+      FileListViewMode.grid => Symbols.grid_view,
+      FileListViewMode.columns => Symbols.view_column,
+      FileListViewMode.waterfall => Symbols.view_module,
+    };
+    String viewModeLabel(FileListViewMode mode) => switch (mode) {
+      FileListViewMode.list => 'listView'.tr(),
+      FileListViewMode.grid => 'gridView'.tr(),
+      FileListViewMode.columns => 'columnView'.tr(),
+      FileListViewMode.waterfall => 'waterfallView'.tr(),
+    };
+    final filterChips = <Widget>[
+      if (activeQueryText.isNotEmpty)
+        InputChip(
+          avatar: const Icon(Symbols.search, size: 15),
+          label: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 140),
+            child: Text(activeQueryText, overflow: TextOverflow.ellipsis),
+          ),
+          visualDensity: VisualDensity.compact,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          deleteButtonTooltipMessage: 'clearSearch'.tr(),
+          onDeleted: () => query.value = null,
+        ),
+      if (filters.value.hasActiveFilters)
+        InputChip(
+          avatar: const Icon(Symbols.filter_list, size: 15),
+          label: Text(
+            '${filters.value.activeCount}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          visualDensity: VisualDensity.compact,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          deleteButtonTooltipMessage: 'clearFilters'.tr(),
+          onDeleted: () => filters.value = DriveFileFilters(
+            order: filters.value.order,
+            orderDesc: filters.value.orderDesc,
+          ),
+        ),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -926,87 +993,77 @@ class FileListView extends HookConsumerWidget {
               Expanded(
                 child: AbsorbPointer(
                   absorbing: isRefreshing,
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      pathWidget,
-                      if (activeQueryText.isNotEmpty)
-                        InputChip(
-                          avatar: const Icon(Symbols.search, size: 15),
-                          label: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 140),
-                            child: Text(
-                              activeQueryText,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          visualDensity: VisualDensity.compact,
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                          deleteButtonTooltipMessage: 'clearSearch'.tr(),
-                          onDeleted: () => query.value = null,
+                  child: compact
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            pathWidget,
+                            if (filterChips.isNotEmpty) ...[
+                              const Gap(4),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: filterChips,
+                              ),
+                            ],
+                          ],
+                        )
+                      : Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [pathWidget, ...filterChips],
                         ),
-                      if (filters.value.hasActiveFilters)
-                        InputChip(
-                          avatar: const Icon(Symbols.filter_list, size: 15),
-                          label: Text(
-                            '${filters.value.activeCount}',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          visualDensity: VisualDensity.compact,
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                          deleteButtonTooltipMessage: 'clearFilters'.tr(),
-                          onDeleted: () => filters.value = DriveFileFilters(
-                            order: filters.value.order,
-                            orderDesc: filters.value.orderDesc,
-                          ),
-                        ),
-                    ],
-                  ),
                 ),
               ),
-              const Gap(12),
-              SegmentedButton<FileListViewMode>(
-                segments: [
-                  ButtonSegment<FileListViewMode>(
-                    value: FileListViewMode.list,
-                    icon: const Icon(Symbols.list),
-                    tooltip: 'listView'.tr(),
+              Gap(compact ? 4 : 12),
+              if (compact)
+                PopupMenuButton<FileListViewMode>(
+                  tooltip: 'view'.tr(),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
                   ),
-                  ButtonSegment<FileListViewMode>(
-                    value: FileListViewMode.grid,
-                    icon: const Icon(Symbols.grid_view),
-                    tooltip: 'gridView'.tr(),
-                  ),
-                  if (modeValue == FileListMode.normal)
-                    ButtonSegment<FileListViewMode>(
-                      value: FileListViewMode.columns,
-                      icon: const Icon(Symbols.view_column),
-                      tooltip: 'columnView'.tr(),
+                  position: PopupMenuPosition.under,
+                  onSelected: (nextMode) => viewMode.value = nextMode,
+                  itemBuilder: (context) => [
+                    for (final option in viewModeOptions)
+                      CheckedPopupMenuItem<FileListViewMode>(
+                        value: option,
+                        checked: option == effectiveViewMode,
+                        child: Text(viewModeLabel(option)),
+                      ),
+                  ],
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Icon(
+                      viewModeIcon(effectiveViewMode),
+                      size: 22,
                     ),
-                  ButtonSegment<FileListViewMode>(
-                    value: FileListViewMode.waterfall,
-                    icon: const Icon(Symbols.view_module),
-                    tooltip: 'waterfallView'.tr(),
                   ),
-                ],
-                selected: {
-                  modeValue == FileListMode.unindexed &&
-                          viewModeValue == FileListViewMode.columns
-                      ? FileListViewMode.list
-                      : viewModeValue,
-                },
-                onSelectionChanged: (Set<FileListViewMode> newSelection) {
-                  viewMode.value = newSelection.first;
-                },
-                style: const ButtonStyle(
-                  visualDensity: VisualDensity.compact,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                )
+              else
+                SegmentedButton<FileListViewMode>(
+                  segments: [
+                    for (final option in viewModeOptions)
+                      ButtonSegment<FileListViewMode>(
+                        value: option,
+                        icon: Icon(viewModeIcon(option)),
+                        tooltip: viewModeLabel(option),
+                      ),
+                  ],
+                  selected: {effectiveViewMode},
+                  onSelectionChanged: (Set<FileListViewMode> newSelection) {
+                    viewMode.value = newSelection.first;
+                  },
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
