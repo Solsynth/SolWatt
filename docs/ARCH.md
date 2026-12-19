@@ -166,9 +166,10 @@ a retry loop for it.
 
 `createSolWattTheme()` is the shared light/dark Material 3 theme. It follows
 Island's baseline component and platform-transition settings, but seeds its
-scheme from the user's accent (`appAccentColorProvider`, one of the fixed
-`kAccentColorOptions`) rather than Island's settings-driven theme
-customization; without an override it uses SolWatt's default seed.
+scheme from the user's accent (`appAccentColorProvider`, one of the preset
+`kAccentColorOptions` or a custom color picked in settings) rather than
+Island's settings-driven theme customization; without an override it uses
+SolWatt's default seed.
 
 `island_ui_foundation` builds its chrome — sheets, snackbars, notification
 overlays, `DesktopWindowFrame` — from the `material_ui` fork, which reads its

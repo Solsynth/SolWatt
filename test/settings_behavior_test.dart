@@ -44,6 +44,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // EasyLocalization loads its JSON through rootBundle, which completes on
+    // the real event loop rather than the fake test clock.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
 
     expect(
       tester
@@ -80,5 +86,26 @@ void main() {
     await tester.tap(skyDot);
     await tester.pumpAndSettle();
     expect(prefs.getInt('app_accent_color'), sky);
+
+    // Custom accent: invalid hex blocks Apply, valid hex persists.
+    await tester.tap(find.byTooltip('Custom color'));
+    await tester.pumpAndSettle();
+    final hexField = find.byType(TextField);
+    expect(hexField, findsOneWidget);
+    await tester.enterText(hexField, '#12');
+    await tester.pump();
+    expect(
+      find.text('Enter a 6-digit hex color, like #0EA5E9.'),
+      findsOneWidget,
+    );
+    final applyButton = find.widgetWithText(FilledButton, 'Apply');
+    expect(tester.widget<FilledButton>(applyButton).onPressed, isNull);
+
+    await tester.enterText(hexField, '#123456');
+    await tester.pump();
+    expect(tester.widget<FilledButton>(applyButton).onPressed, isNotNull);
+    await tester.tap(applyButton);
+    await tester.pumpAndSettle();
+    expect(prefs.getInt('app_accent_color'), 0xFF123456);
   });
 }

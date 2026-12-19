@@ -26,6 +26,14 @@ const _kSettingsTilePadding = EdgeInsets.symmetric(
   vertical: SolSpace.xs,
 );
 
+/// Leading width the theme gives every settings tile
+/// (`ListTileThemeData.minLeadingWidth`). ListTile reserves this even for a
+/// 24px icon, so anything stacked below a row's title must start after it plus
+/// the default 16px title gap to stay aligned with the title column.
+const _kSettingsLeadingWidth = 40.0;
+const _kSettingsTitleIndent =
+    SolSpace.xl + _kSettingsLeadingWidth + SolSpace.lg;
+
 /// Settings tab host: the settings list is the tab's root and About pushes on
 /// top of it, so opening About keeps the shell and comes back to the list.
 @RoutePage()
@@ -61,6 +69,10 @@ class AppSettingsHomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(appThemeModeProvider);
     final accent = ref.watch(appAccentColorProvider);
+    final customAccent = accent == null ? null : Color(accent);
+    final hasCustomAccent =
+        accent != null &&
+        !kAccentColorOptions.any((color) => color.toARGB32() == accent);
 
     return PageScaffold(
       title: 'settings'.tr(),
@@ -149,70 +161,44 @@ class AppSettingsHomePage extends ConsumerWidget {
                   },
                 ),
               ),
+              ListTile(
+                contentPadding: _kSettingsTilePadding,
+                leading: const Icon(Symbols.palette),
+                title: Text('settingsAccentColor'.tr()),
+                subtitle: Text('settingsAccentColorDescription'.tr()),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  SolSpace.xl,
-                  SolSpace.sm,
+                  _kSettingsTitleIndent,
+                  0,
                   SolSpace.xl,
                   SolSpace.lg,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Wrap(
+                  spacing: SolSpace.md,
+                  runSpacing: SolSpace.md,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Icon(
-                            Symbols.palette,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(width: SolSpace.lg),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'settingsAccentColor'.tr(),
-                                style: Theme.of(context).textTheme.bodyLarge,
-                              ),
-                              const SizedBox(height: SolSpace.xxs),
-                              Text(
-                                'settingsAccentColorDescription'.tr(),
-                                style: Theme.of(context).textTheme.bodyMedium
-                                    ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                                    ),
-                              ),
-                              const SizedBox(height: SolSpace.md),
-                              Wrap(
-                                spacing: SolSpace.md,
-                                runSpacing: SolSpace.md,
-                                children: [
-                                  for (final color in kAccentColorOptions)
-                                    _AccentDot(
-                                      color: color,
-                                      selected: accent == color.toARGB32(),
-                                      onTap: () => ref
-                                          .read(appAccentColorProvider.notifier)
-                                          .set(
-                                            accent == color.toARGB32()
-                                                ? null
-                                                : color,
-                                          ),
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    for (final color in kAccentColorOptions)
+                      Builder(
+                        builder: (context) {
+                          final selected =
+                              accent == color.toARGB32() ||
+                              (accent == null && color == kSolWattSeedColor);
+                          return _AccentDot(
+                            color: color,
+                            selected: selected,
+                            onTap: () => ref
+                                .read(appAccentColorProvider.notifier)
+                                .set(selected ? null : color),
+                          );
+                        },
+                      ),
+                    _CustomAccentDot(
+                      color: hasCustomAccent ? customAccent : null,
+                      selected: hasCustomAccent,
+                      tooltip: 'settingsAccentCustomColor'.tr(),
+                      onTap: () => _pickCustomAccent(context, ref, accent),
                     ),
                   ],
                 ),
@@ -844,6 +830,24 @@ IconData _pushProviderIcon(SnNotificationPushSubscriptionProvider provider) =>
       _ => Symbols.notifications,
     };
 
+Future<void> _pickCustomAccent(
+  BuildContext context,
+  WidgetRef ref,
+  int? accent,
+) async {
+  final picked = await showModalBottomSheet<Color>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => _CustomAccentColorSheet(
+      initialColor: accent == null ? kSolWattSeedColor : Color(accent),
+    ),
+  );
+  if (picked == null || !context.mounted) return;
+  ref.read(appAccentColorProvider.notifier).set(picked);
+}
+
 /// Tappable seed-color swatch; tapping the selected dot restores the default.
 class _AccentDot extends StatelessWidget {
   const _AccentDot({
@@ -877,6 +881,262 @@ class _AccentDot extends StatelessWidget {
                       : Colors.white,
                 )
               : null,
+        ),
+      ),
+    );
+  }
+}
+
+/// Swatch that opens the custom accent sheet. Without a custom accent it
+/// shows a spectrum; once one is applied it shows that color with a check and
+/// still opens the sheet to adjust it. Restoring the default stays on the
+/// active preset dot, matching the presets' toggle behavior.
+class _CustomAccentDot extends StatelessWidget {
+  const _CustomAccentDot({
+    required this.color,
+    required this.selected,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final Color? color;
+  final bool selected;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  static const _spectrum = SweepGradient(
+    colors: [
+      Color(0xffef4444),
+      Color(0xfff59e0b),
+      Color(0xff22c55e),
+      Color(0xff06b6d4),
+      Color(0xff3b82f6),
+      Color(0xffa855f7),
+      Color(0xffef4444),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final active = color;
+    final foreground = active == null || active.computeLuminance() <= 0.5
+        ? Colors.white
+        : Colors.black87;
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: tooltip,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(SolRadius.pill),
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: active,
+              gradient: active == null ? _spectrum : null,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              selected ? Symbols.check : Symbols.palette,
+              size: 18,
+              color: foreground,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// HSV picker with a hex field; returns the chosen opaque color on Apply.
+class _CustomAccentColorSheet extends StatefulWidget {
+  const _CustomAccentColorSheet({required this.initialColor});
+
+  final Color initialColor;
+
+  @override
+  State<_CustomAccentColorSheet> createState() =>
+      _CustomAccentColorSheetState();
+}
+
+class _CustomAccentColorSheetState extends State<_CustomAccentColorSheet> {
+  static final _hexPattern = RegExp(r'^[0-9a-fA-F]{6}$');
+
+  late HSVColor _hsv;
+  late final TextEditingController _hexController;
+  String? _hexError;
+
+  @override
+  void initState() {
+    super.initState();
+    _hsv = HSVColor.fromColor(widget.initialColor.withValues(alpha: 1));
+    _hexController = TextEditingController(text: _formatHex(_hsv));
+  }
+
+  @override
+  void dispose() {
+    _hexController.dispose();
+    super.dispose();
+  }
+
+  static String _formatHex(HSVColor hsv) {
+    final rgb = hsv.toColor().toARGB32() & 0x00ffffff;
+    return '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
+  }
+
+  Color? _parseHex(String raw) {
+    final value = raw.trim().replaceFirst('#', '');
+    if (!_hexPattern.hasMatch(value)) return null;
+    return Color(int.parse('FF$value', radix: 16));
+  }
+
+  void _onHexChanged(String raw) {
+    final parsed = _parseHex(raw);
+    setState(() {
+      if (parsed == null) {
+        _hexError = 'settingsAccentHexInvalid'.tr();
+      } else {
+        _hexError = null;
+        _hsv = HSVColor.fromColor(parsed);
+      }
+    });
+  }
+
+  void _updateHsv(HSVColor next) {
+    setState(() {
+      _hsv = next;
+      _hexError = null;
+      final hex = _formatHex(next);
+      _hexController.value = TextEditingValue(
+        text: hex,
+        selection: TextSelection.collapsed(offset: hex.length),
+      );
+    });
+  }
+
+  Widget _slider({
+    required String label,
+    required double value,
+    required double max,
+    required IconData icon,
+    required ValueChanged<double> onChanged,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+            const SizedBox(width: SolSpace.sm),
+            Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        Slider(
+          value: value.clamp(0.0, max).toDouble(),
+          max: max,
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final preview = _hsv.toColor();
+    final canApply = _hexError == null;
+
+    return SheetScaffold(
+      titleText: 'settingsAccentCustomTitle'.tr(),
+      heightFactor: 0.72,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          SolSpace.xl,
+          SolSpace.sm,
+          SolSpace.xl,
+          SolSpace.xl,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: preview,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: scheme.outlineVariant, width: 1),
+                ),
+              ),
+            ),
+            const SizedBox(height: SolSpace.lg),
+            TextField(
+              controller: _hexController,
+              decoration: InputDecoration(
+                labelText: 'settingsAccentHexLabel'.tr(),
+                errorText: _hexError,
+                prefixIcon: const Icon(Symbols.tag),
+              ),
+              textCapitalization: TextCapitalization.characters,
+              autocorrect: false,
+              enableSuggestions: false,
+              onChanged: _onHexChanged,
+            ),
+            const SizedBox(height: SolSpace.md),
+            _slider(
+              label: 'settingsAccentHue'.tr(),
+              icon: Symbols.colorize,
+              value: _hsv.hue,
+              max: 360,
+              onChanged: (value) => _updateHsv(_hsv.withHue(value)),
+            ),
+            _slider(
+              label: 'settingsAccentSaturation'.tr(),
+              icon: Symbols.water_drop,
+              value: _hsv.saturation,
+              max: 1,
+              onChanged: (value) => _updateHsv(_hsv.withSaturation(value)),
+            ),
+            _slider(
+              label: 'settingsAccentBrightness'.tr(),
+              icon: Symbols.brightness_6,
+              value: _hsv.value,
+              max: 1,
+              onChanged: (value) => _updateHsv(_hsv.withValue(value)),
+            ),
+            const SizedBox(height: SolSpace.md),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text('cancel'.tr()),
+                  ),
+                ),
+                const SizedBox(width: SolSpace.md),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: canApply
+                        ? () => Navigator.of(context).pop(preview)
+                        : null,
+                    child: Text('apply'.tr()),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
