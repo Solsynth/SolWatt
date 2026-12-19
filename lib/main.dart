@@ -22,6 +22,7 @@ import 'package:solwatt/core/desktop_window.dart';
 import 'package:solwatt/core/desktop_window_observer.dart';
 import 'package:solwatt/core/drive_wiring.dart';
 import 'package:solwatt/core/multiview/multiview.dart' as mvd;
+import 'package:solwatt/core/solwatt_binding.dart';
 import 'package:solwatt/firebase_options.dart';
 import 'package:solwatt/mail/mail_screen.dart';
 import 'package:solwatt/network.dart';
@@ -55,7 +56,7 @@ BorderRadius? _workspaceAvatarBorderRadius(Workspace? workspace) =>
     workspace?.isIndividual == true ? BorderRadius.circular(999) : null;
 
 Future<void> main() async {
-  WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+  final WidgetsBinding widgetsBinding = SolWattBinding();
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
   await EasyLocalization.ensureInitialized();
   EasyLocalization.logger.enableBuildModes = [];
