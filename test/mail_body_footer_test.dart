@@ -24,6 +24,19 @@ void main() {
     test('an unmeasured extent is not at the bottom', () {
       expect(_sample(500, null).atBottom, isFalse);
     });
+
+    test('a body that already fits does not follow its end', () {
+      expect(_sample(0, 0).atBottom, isTrue);
+      expect(_sample(0, 0).followsEnd, isFalse);
+    });
+
+    test('resting at the end of a scrollable body follows it', () {
+      expect(_sample(900, 900).followsEnd, isTrue);
+    });
+
+    test('a scrollable body at the top does not follow its end', () {
+      expect(_sample(0, 900).followsEnd, isFalse);
+    });
   });
 
   group('BodyFooterRevealController', () {

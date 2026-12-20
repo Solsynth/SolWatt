@@ -37,6 +37,8 @@ class FileDetailScreen extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final serverUrl = ref.watch(serverUrlProvider);
     final isWide = isWideScreen(context);
     final fileAsync = ref.watch(driveFileInfoProvider(id));
@@ -118,15 +120,19 @@ class FileDetailScreen extends HookConsumerWidget {
 
     return Stack(
       children: [
-        _buildBackground(file, serverUrl),
+        _buildBackground(file, serverUrl, scheme),
         AppScaffold(
           isNoBackground: true,
           appBar: AppBar(
             elevation: 0,
             toolbarHeight: isMedia ? 64 : kToolbarHeight,
             backgroundColor: Colors.transparent,
-            foregroundColor: Colors.white,
-            systemOverlayStyle: SystemUiOverlayStyle.light,
+            foregroundColor: isMedia ? Colors.white : scheme.onSurface,
+            systemOverlayStyle: isMedia
+                ? SystemUiOverlayStyle.light
+                : (theme.brightness == Brightness.dark
+                      ? SystemUiOverlayStyle.light
+                      : SystemUiOverlayStyle.dark),
             flexibleSpace: isMedia
                 ? DecoratedBox(
                     decoration: BoxDecoration(
@@ -149,7 +155,11 @@ class FileDetailScreen extends HookConsumerWidget {
               ),
             ),
             titleSpacing: 8,
-            title: _FileTitle(file: file, isMedia: isMedia),
+            title: _FileTitle(
+              file: file,
+              isMedia: isMedia,
+              foregroundColor: isMedia ? Colors.white : scheme.onSurface,
+            ),
             actions: _buildAppBarActions(context, ref, file, showInfoSheet),
           ),
           body: LayoutBuilder(
@@ -335,7 +345,11 @@ class FileDetailScreen extends HookConsumerWidget {
     return _buildContent(context, ref, serverUrl, item, bottomInset: 0);
   }
 
-  Widget _buildBackground(SnCloudFile item, String serverUrl) {
+  Widget _buildBackground(
+    SnCloudFile item,
+    String serverUrl,
+    ColorScheme scheme,
+  ) {
     final uri = '$serverUrl/drive/files/${item.id}?thumbnail=true';
     final isVideo = item.mimeType.startsWith('video') == true;
     final isImage = item.mimeType.startsWith('image') == true;
@@ -368,15 +382,22 @@ class FileDetailScreen extends HookConsumerWidget {
       );
     }
 
-    return Container(color: Colors.black);
+    // Images and video get an immersive black stage; every other preview and
+    // viewer paints with the app theme and needs its surface behind it.
+    return ColoredBox(color: scheme.surface);
   }
 }
 
 class _FileTitle extends StatelessWidget {
   final SnCloudFile file;
   final bool isMedia;
+  final Color foregroundColor;
 
-  const _FileTitle({required this.file, required this.isMedia});
+  const _FileTitle({
+    required this.file,
+    required this.isMedia,
+    required this.foregroundColor,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -395,7 +416,7 @@ class _FileTitle extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: Colors.white,
+            color: foregroundColor,
             fontSize: isMedia ? 16 : 18,
             fontWeight: FontWeight.w600,
           ),
@@ -406,7 +427,7 @@ class _FileTitle extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.72),
+              color: foregroundColor.withValues(alpha: 0.72),
               fontSize: 12,
               fontWeight: FontWeight.w400,
             ),

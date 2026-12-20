@@ -32,7 +32,6 @@ import 'package:solwatt/ui/alert.dart';
 import 'package:solwatt/ui/cloud_files.dart';
 import 'package:solwatt/ui/page_scaffold.dart';
 import 'package:solwatt/workspace/components/entity_card.dart';
-import 'package:solwatt/workspace/components/related_items_strip.dart';
 import 'package:solwatt/workspace/editor/editor_mentions.dart';
 import 'package:solwatt/workspace/editor/solar_editor.dart';
 import 'package:solwatt/workspace/workspace_models.dart';
@@ -3719,6 +3718,13 @@ class EmailBodyScroll {
   static const _slack = 8.0;
 
   bool get atBottom => maxY != null && y >= maxY! - _slack;
+
+  /// Whether a pane resize should follow the end of the document.
+  ///
+  /// A document that already fits is [atBottom] at offset 0, but the reader is
+  /// looking at its top: shrinking the pane into a scrollable height must keep
+  /// the top in view. Only a nonzero offset means the reader chose the end.
+  bool get followsEnd => atBottom && y > 0;
 }
 
 /// Decides when the attachment footer is shown, from the body's scroll
@@ -4571,15 +4577,6 @@ class _EmailFooter extends StatelessWidget {
               const SizedBox(height: 8),
             ],
           ],
-          const SizedBox(height: 16),
-          RelatedItemsStrip(
-            entity: WorkspaceEntityRef(
-              id: email.threadId ?? email.id,
-              domain: WorkspaceDomain.mail,
-              title: email.subject.isEmpty ? 'noSubject'.tr() : email.subject,
-              subtitle: email.from?.address,
-            ),
-          ),
           if (email.hasDeliveryStatus && !email.isDraft) ...[
             if (email.attachments.isNotEmpty) const SizedBox(height: 24),
             Row(
@@ -5185,9 +5182,12 @@ class _HtmlBodyViewerState extends ConsumerState<_HtmlBodyViewer> {
   String? _preparedHtml;
   InAppWebViewController? _controller;
   double? _maxScrollY;
-  bool _atBottom = false;
+  double _lastScrollY = 0;
+  bool _hasScrollSample = false;
+  bool _followsEnd = false;
   double? _viewportHeight;
   DateTime? _lastMetricsAt;
+  Timer? _metricsTimer;
   Brightness? _lastBrightness;
   bool _remoteImagesLoaded = false;
   bool _hasRemoteImages = false;
@@ -5213,12 +5213,22 @@ class _HtmlBodyViewerState extends ConsumerState<_HtmlBodyViewer> {
         oldWidget.blockRemoteImages != widget.blockRemoteImages) {
       _preparedHtml = null;
       _maxScrollY = null;
-      _atBottom = false;
+      _lastScrollY = 0;
+      _hasScrollSample = false;
+      _followsEnd = false;
       _lastMetricsAt = null;
+      _metricsTimer?.cancel();
+      _metricsTimer = null;
       _remoteImagesLoaded = false;
       _hasRemoteImages = false;
       _prepareHtml();
     }
+  }
+
+  @override
+  void dispose() {
+    _metricsTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _prepareHtml() async {
@@ -5305,25 +5315,42 @@ document.querySelectorAll('img[data-src]').forEach(function(img) {
     }
   }
 
-  void _onScrollChanged(InAppWebViewController controller, int x, int y) {
-    final sample = EmailBodyScroll(y: y.toDouble(), maxY: _maxScrollY);
-    _atBottom = sample.atBottom;
+  void _reportScroll(double y) {
+    final sample = EmailBodyScroll(y: y, maxY: _maxScrollY);
+    _hasScrollSample = true;
+    _followsEnd = sample.followsEnd;
     widget.onScroll?.call(sample);
+  }
+
+  void _onScrollChanged(InAppWebViewController controller, int x, int y) {
+    _lastScrollY = y.toDouble();
+    _reportScroll(_lastScrollY);
     _refreshScrollMetrics(controller);
   }
 
   /// The extent changes as images decode and as the pane resizes, so it is
-  /// re-read while scrolling rather than once per document.
+  /// re-read while scrolling rather than once per document. A trailing read
+  /// catches the last sample when the throttle swallows its refresh.
   void _refreshScrollMetrics(
     InAppWebViewController controller, {
     bool force = false,
   }) {
     final now = DateTime.now();
-    if (!force &&
-        _lastMetricsAt != null &&
-        now.difference(_lastMetricsAt!) < _metricsInterval) {
+    final elapsed = _lastMetricsAt == null
+        ? null
+        : now.difference(_lastMetricsAt!);
+    if (!force && elapsed != null && elapsed < _metricsInterval) {
+      _metricsTimer ??= Timer(_metricsInterval - elapsed, () {
+        _metricsTimer = null;
+        final active = _controller;
+        if (mounted && active != null) {
+          _refreshScrollMetrics(active, force: true);
+        }
+      });
       return;
     }
+    _metricsTimer?.cancel();
+    _metricsTimer = null;
     _lastMetricsAt = now;
     unawaited(_readScrollMetrics(controller));
   }
@@ -5333,7 +5360,13 @@ document.querySelectorAll('img[data-src]').forEach(function(img) {
       final raw = await controller.evaluateJavascript(source: _maxScrollScript);
       final max = raw is num ? raw.toDouble() : double.tryParse('$raw');
       if (max == null || !mounted) return;
+      final changed = _maxScrollY != max;
       _maxScrollY = max;
+      // The sample that triggered this read was measured against the previous
+      // extent. Report again with the fresh one so reaching the end after a
+      // late layout change still reveals the footer, and the pane keeps
+      // following the end across resizes.
+      if (changed && _hasScrollSample) _reportScroll(_lastScrollY);
     } catch (_) {
       // Leave the previous extent in place.
     }
@@ -5343,9 +5376,13 @@ document.querySelectorAll('img[data-src]').forEach(function(img) {
     final controller = _controller;
     if (controller == null) return;
     try {
-      await controller.evaluateJavascript(
-        source: 'window.scrollTo(0, document.documentElement.scrollHeight)',
+      final raw = await controller.evaluateJavascript(
+        source:
+            'window.scrollTo(0, document.documentElement.scrollHeight);'
+            ' Math.max(window.scrollY, 0)',
       );
+      final y = raw is num ? raw.toDouble() : double.tryParse('$raw');
+      if (y != null) _lastScrollY = y;
     } catch (_) {}
     if (mounted) _refreshScrollMetrics(controller, force: true);
   }
@@ -5394,9 +5431,11 @@ document.querySelectorAll('img[data-src]').forEach(function(img) {
                 // The pane resized around the body — the header collapsed or the
                 // footer was revealed. Follow the end of the message if that is where
                 // the reader is, instead of letting WebKit clamp the offset and jump
-                // the body under them.
+                // the body under them. A message that already fit is at the end at
+                // offset 0, but the reader is looking at its top: shrinking the pane
+                // must keep the top in view rather than scrolling the end into it.
                 _viewportHeight = constraints.maxHeight;
-                if (_atBottom) unawaited(_stickToBottom());
+                if (_followsEnd) unawaited(_stickToBottom());
               }
               return _buildWebView(html);
             },
