@@ -41,10 +41,10 @@ dependencies:
       # by path inside that checkout, so a floating HEAD resolves one package
       # from two sources ("at HEAD" vs "at <commit>") and version solving fails.
       # Bump all five refs together.
-      ref: 28dd8633903d60819696979787ed07b123f8763f
+      ref: e4db182bf5e2544dd8a13583a31d21201945a28e
   # The island_ui_foundation window frame renders with this Material fork's
   # widgets; theme it directly so the titlebar follows the app theme.
-  material_ui: ^1.13.0
+  material_ui: ^1.14.0
   flutter_hooks: ^0.21.4
   hooks_riverpod: ^3.5.0
   window_manager:
@@ -67,17 +67,17 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   flutter_web_auth_2: ^5.1.0
   logging: ^1.3.0
-  path_provider: ^2.1.6
+  path_provider: ^2.1.7
   solar_network_sdk:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/solar_network_sdk
-      ref: 28dd8633903d60819696979787ed07b123f8763f
+      ref: e4db182bf5e2544dd8a13583a31d21201945a28e
   solar_network_foundation:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/solar_network_foundation
-      ref: 28dd8633903d60819696979787ed07b123f8763f
+      ref: e4db182bf5e2544dd8a13583a31d21201945a28e
   # The block editor for page bodies and written mail. Solar Network's fork of
   # AppFlowy 6.2, branded Island Editor (fixed content loss, Solar-aware
   # markdown, `Island*` public symbols); pages and mail share it so both
@@ -86,7 +86,7 @@ dependencies:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/island_editor
-      ref: 28dd8633903d60819696979787ed07b123f8763f
+      ref: e4db182bf5e2544dd8a13583a31d21201945a28e
   # Release update checks against the Solsynth Express distribution service
   # (the same package Solian wires): channel lookup, update check and the
   # release sheet with the per-platform installer.
@@ -94,8 +94,8 @@ dependencies:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/solsynth_express
-      ref: 28dd8633903d60819696979787ed07b123f8763f
-  file_picker: ^13.6.1
+      ref: e4db182bf5e2544dd8a13583a31d21201945a28e
+  file_picker: ^13.6.3
   http_parser: ^4.1.3
   # Mail bodies arrive as HTML. The dark-mode contrast pass rewrites inline
   # colours in place, which needs a real parse rather than a regex.
@@ -119,8 +119,8 @@ dependencies:
   file_saver: ^0.7.0
   # Push notifications (Android/iOS/macOS): FCM token registration with the
   # Solar Network Metoer gateway, mirroring MaidKit's maidcafe_push service.
-  firebase_core: ^5.2.0
-  firebase_messaging: ^17.1.0
+  firebase_core: ^5.3.0
+  firebase_messaging: ^17.2.0
   # 23.x pins androidx.core 1.19.0, whose AAR metadata requires AGP 9.1 and
   # compileSdk 37. This project stays on the AGP 8 line (see
   # android/settings.gradle.kts); 22.3.3 is the newest release that still builds
@@ -133,7 +133,7 @@ dependencies:
   animations: ^3.0.0
   # Pinned to the 4.x line that solar_network_foundation (Solian) requires:
   # it renders through the material_ui fork this app already depends on.
-  cached_network_image: ^4.1.1
+  cached_network_image: ^4.1.2
   collection: ^1.19.1
   convert: ^3.1.2
   desktop_drop: ^0.8.4
@@ -144,9 +144,9 @@ dependencies:
   flutter_riverpod: ^3.5.0
   flutter_staggered_grid_view: ^0.7.0
   flutter_svg: ^2.5.1
-  gap: ^3.1.0
-  gal: ^3.0.1
-  image: ^4.13.1
+  gap: ^3.1.1
+  gal: ^3.0.2
+  image: ^4.14.0
   media_kit: ^1.2.6
   media_kit_libs_video: ^1.0.7
   media_kit_video: ^2.0.1
@@ -181,7 +181,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
-  build_runner: ^2.16.2
+  build_runner: ^2.16.2+1
   auto_route_generator: ^10.7.0
   freezed: ^4.0.3
   flutter_launcher_icons: ^0.14.4
