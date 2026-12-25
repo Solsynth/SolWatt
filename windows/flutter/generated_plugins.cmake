@@ -12,12 +12,12 @@ list(APPEND FLUTTER_PLUGIN_LIST
   gal
   irondash_engine_context
   media_kit_libs_windows_video
-  media_kit_video
   multiview_desktop
   screen_retriever_windows
-  share_plus
   super_native_extensions
   url_launcher_windows
+  share_plus
+  media_kit_video
   window_manager
   window_to_front
 )
