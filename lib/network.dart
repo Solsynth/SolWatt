@@ -13,6 +13,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:http_parser/http_parser.dart';
 import 'package:logging/logging.dart';
+import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 import 'package:solwatt/mail/import/mail_import_service.dart';
@@ -673,7 +674,7 @@ class BundledProOverview {
 /// Authenticated client for WattEngine. Valve paths map to `/valve`; Ideask
 /// paths map to `/ideask`, as exposed by the Solar Network API gateway.
 class WattEngineClient {
-  WattEngineClient(this._authenticator)
+  WattEngineClient(this._authenticator, {this.riskCaptchaRef})
     : _dio = _createLoggedDio(
         BaseOptions(
           baseUrl: _issuer,
@@ -681,9 +682,13 @@ class WattEngineClient {
           receiveTimeout: const Duration(seconds: 15),
           headers: const {'Accept': 'application/json'},
         ),
-      );
+      ) {
+    final ref = riskCaptchaRef;
+    if (ref != null) _installRiskCaptcha(ref, _dio);
+  }
 
   final SolarNetworkAuthenticator _authenticator;
+  final Ref? riskCaptchaRef;
   final Dio _dio;
 
   Future<List<Workspace>> listWorkspaces() async {
@@ -2521,6 +2526,8 @@ class WattEngineClient {
         },
       ),
     );
+    final ref = riskCaptchaRef;
+    if (ref != null) _installRiskCaptcha(ref, dio);
     return SolarNetworkClient.fromDio(dio);
   }
 
@@ -2551,6 +2558,34 @@ class WattEngineClient {
       ),
     );
   }
+}
+
+/// Installs the shared gateway 423 risk-captcha handling on [dio].
+///
+/// The header is attached to every request while the cached token is valid,
+/// and a matching 423 challenge is solved and replayed once by the shared
+/// foundation flow.
+void _installRiskCaptcha(Ref ref, Dio dio) {
+  dio.interceptors.add(
+    InterceptorsWrapper(
+      onRequest: (options, handler) {
+        attachRiskCaptchaHeader(ref, options);
+        handler.next(options);
+      },
+      onError: (error, handler) async {
+        final riskRetried = await retryAfterRiskCaptcha(
+          ref: ref,
+          dio: dio,
+          error: error,
+        );
+        if (riskRetried != null) {
+          handler.resolve(riskRetried);
+          return;
+        }
+        handler.next(error);
+      },
+    ),
+  );
 }
 
 /// Island-compatible API diagnostics. Credentials, bearer tokens, and request
@@ -4875,10 +4910,20 @@ SnCloudFileReference cloudFileToReference(SnCloudFile file) =>
 
 final secureStorageProvider = Provider((ref) => const FlutterSecureStorage());
 final authenticatorProvider = Provider(
-  (ref) => SolarNetworkAuthenticator(ref.watch(secureStorageProvider)),
+  (ref) => SolarNetworkAuthenticator(
+    ref.watch(secureStorageProvider),
+    dioFactory: ([options]) {
+      final dio = _createLoggedDio(options);
+      _installRiskCaptcha(ref, dio);
+      return dio;
+    },
+  ),
 );
 final wattEngineClientProvider = Provider(
-  (ref) => WattEngineClient(ref.watch(authenticatorProvider)),
+  (ref) => WattEngineClient(
+    ref.watch(authenticatorProvider),
+    riskCaptchaRef: ref,
+  ),
 );
 final authSessionProvider = FutureProvider<OAuthSession?>(
   (ref) => ref.watch(authenticatorProvider).validSession(),
@@ -5409,6 +5454,7 @@ final solarNetworkClientProvider = Provider<SolarNetworkClient>((ref) {
       },
     ),
   );
+  _installRiskCaptcha(ref, dio);
   dio.interceptors.insert(
     0,
     InterceptorsWrapper(

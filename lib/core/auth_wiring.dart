@@ -1,6 +1,8 @@
 import 'package:solar_network_foundation/solar_network_foundation.dart';
 
+import 'package:solwatt/core/config.dart';
 import 'package:solwatt/network.dart';
+import 'package:solwatt/route.dart';
 import 'package:solwatt/ui/alert.dart';
 
 /// Binds the shared authentication surfaces (`solar_network_foundation`) to
@@ -17,6 +19,10 @@ authHostOverrides() {
   return [
     authClientProvider.overrideWith(
       (ref) => ref.watch(solarNetworkClientProvider),
+    ),
+    authServerUrlProvider.overrideWith((ref) => ref.watch(serverUrlProvider)),
+    authNavigatorKeyProvider.overrideWith(
+      (ref) => ref.watch(routerProvider).navigatorKey,
     ),
     authErrorReporterProvider.overrideWithValue(showErrorAlert),
   ];
