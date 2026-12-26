@@ -41,7 +41,7 @@ dependencies:
       # by path inside that checkout, so a floating HEAD resolves one package
       # from two sources ("at HEAD" vs "at <commit>") and version solving fails.
       # Bump all five refs together.
-      ref: f87988bf10af8ec7b5f45dc0b14add2adc29f52a
+      ref: 8d103a967f04bd9761ad61d8183ace6c4bc42d6e
   # The island_ui_foundation window frame renders with this Material fork's
   # widgets; theme it directly so the titlebar follows the app theme.
   material_ui: ^1.14.0
@@ -72,12 +72,12 @@ dependencies:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/solar_network_sdk
-      ref: f87988bf10af8ec7b5f45dc0b14add2adc29f52a
+      ref: 8d103a967f04bd9761ad61d8183ace6c4bc42d6e
   solar_network_foundation:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/solar_network_foundation
-      ref: f87988bf10af8ec7b5f45dc0b14add2adc29f52a
+      ref: 8d103a967f04bd9761ad61d8183ace6c4bc42d6e
   # The block editor for page bodies and written mail. Solar Network's fork of
   # AppFlowy 6.2, branded Island Editor (fixed content loss, Solar-aware
   # markdown, `Island*` public symbols); pages and mail share it so both
@@ -86,7 +86,7 @@ dependencies:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/island_editor
-      ref: f87988bf10af8ec7b5f45dc0b14add2adc29f52a
+      ref: 8d103a967f04bd9761ad61d8183ace6c4bc42d6e
   # Release update checks against the Solsynth Express distribution service
   # (the same package Solian wires): channel lookup, update check and the
   # release sheet with the per-platform installer.
@@ -94,7 +94,7 @@ dependencies:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/solsynth_express
-      ref: f87988bf10af8ec7b5f45dc0b14add2adc29f52a
+      ref: 8d103a967f04bd9761ad61d8183ace6c4bc42d6e
   file_picker: ^13.6.3
   http_parser: ^4.1.3
   # Mail bodies arrive as HTML. The dark-mode contrast pass rewrites inline
