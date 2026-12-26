@@ -25,7 +25,11 @@ private final class MainViewPluginRegistrar: NSObject, FlutterPluginRegistrar {
     self.mainViewController = viewController
   }
 
+  var engineIdentifier: Int64 { base.engineIdentifier }
   var messenger: FlutterBinaryMessenger { base.messenger }
+  func valuePublished(byPlugin pluginKey: String) -> NSObject? {
+    base.valuePublished(byPlugin: pluginKey)
+  }
   var textures: FlutterTextureRegistry { base.textures }
   var view: NSView? { mainView ?? base.view }
   var viewController: NSViewController? { mainViewController ?? base.viewController }
