@@ -24,6 +24,23 @@ void main() {
     expect(state?.isPrimary, isFalse);
     // The surface that shows the icon maps that name to this artwork.
     expect(AppIconService.cuiteIconAsset, 'assets/icons/app-icon-cuite.png');
+    expect(
+      AppIconService.assetFor(AppIconService.cuiteIconName),
+      'assets/icons/app-icon-cuite.png',
+    );
+  });
+
+  test('maps the legacy alternate to its preview artwork', () {
+    expect(AppIconService.legacyIconName, 'AppIcon-Legacy');
+    expect(AppIconService.legacyIconAsset, 'assets/icons/app-icon-legacy.png');
+    expect(
+      AppIconService.assetFor(AppIconService.legacyIconName),
+      'assets/icons/app-icon-legacy.png',
+    );
+    expect(
+      AppIconService.assetFor(AppIconService.legacyIconName),
+      isNot(AppIconService.defaultIconAsset),
+    );
   });
 
   test('reports the primary icon when the runner has none active', () async {
@@ -38,7 +55,10 @@ void main() {
 
     final state = await AppIconService.instance.getState();
     expect(state?.isPrimary, isTrue);
-    expect(AppIconService.defaultIconAsset, 'assets/icons/app-icon-default.png');
+    expect(
+      AppIconService.defaultIconAsset,
+      'assets/icons/app-icon-default.png',
+    );
   });
 
   test('survives a runner that has no icon channel', () async {

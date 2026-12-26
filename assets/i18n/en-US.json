@@ -29,6 +29,7 @@
   "settingsAppIconDescription": "Shown on the Home Screen and in the Dock.",
   "settingsAppIconDefault": "Default",
   "settingsAppIconCuite": "Cuite",
+  "settingsAppIconLegacy": "Legacy",
   "settingsAppIconApplied": "App icon updated",
   "settingsAppIconFailed": "Could not change the app icon.",
   "about": "About",

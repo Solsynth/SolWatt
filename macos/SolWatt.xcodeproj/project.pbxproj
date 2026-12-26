@@ -32,6 +32,7 @@
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		A7C200022E0000000000002B /* AppIconChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C200012E0000000000002A /* AppIconChannel.swift */; };
 		A7C200042E0000000000002D /* AppIcon-Cuite.icon in Resources */ = {isa = PBXBuildFile; fileRef = A7C200032E0000000000002C /* AppIcon-Cuite.icon */; };
+		A7C200062E0000000000002F /* AppIcon-Legacy.icon in Resources */ = {isa = PBXBuildFile; fileRef = A7C200052E0000000000002E /* AppIcon-Legacy.icon */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -89,6 +90,7 @@
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		A7C200012E0000000000002A /* AppIconChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconChannel.swift; sourceTree = "<group>"; };
 		A7C200032E0000000000002C /* AppIcon-Cuite.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "../ios/SolWatt/AppIcon-Cuite.icon"; sourceTree = "<group>"; };
+		A7C200052E0000000000002E /* AppIcon-Legacy.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "../ios/SolWatt/AppIcon-Legacy.icon"; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		99E505D5C6F4BAAB8AF387FD /* Pods-SolWatt.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SolWatt.profile.xcconfig"; path = "Target Support Files/Pods-SolWatt/Pods-SolWatt.profile.xcconfig"; sourceTree = "<group>"; };
 		BACE1CD192F86B25BCE752D7 /* Pods-SolWatt.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SolWatt.release.xcconfig"; path = "Target Support Files/Pods-SolWatt/Pods-SolWatt.release.xcconfig"; sourceTree = "<group>"; };
@@ -141,6 +143,7 @@
 			children = (
 				33FAB671232836740065AC1E /* SolWatt */,
 				A7C200032E0000000000002C /* AppIcon-Cuite.icon */,
+				A7C200052E0000000000002E /* AppIcon-Legacy.icon */,
 				33CEB47122A05771004F2AC0 /* Flutter */,
 				331C80D6294CF71000263BE5 /* SolWattTests */,
 				33CC10EE2044A3C60003C045 /* Products */,
@@ -332,6 +335,7 @@
 			files = (
 				33CC10F32044A3C60003C045 /* Assets.xcassets in Resources */,
 				A7C200042E0000000000002D /* AppIcon-Cuite.icon in Resources */,
+				A7C200062E0000000000002F /* AppIcon-Legacy.icon in Resources */,
 				33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -31,12 +31,29 @@ class AppIconService {
   /// Alternate icon names bundled with the app. Must match the Icon Composer
   /// `.icon` document name added to the SolWatt targets.
   static const String cuiteIconName = 'AppIcon-Cuite';
+  static const String legacyIconName = 'AppIcon-Legacy';
 
   /// Preview asset for the primary (default) icon.
   static const String defaultIconAsset = 'assets/icons/app-icon-default.png';
 
   /// Preview asset for the Cuite alternate icon.
   static const String cuiteIconAsset = 'assets/icons/app-icon-cuite.png';
+
+  /// Preview asset for the Legacy alternate icon.
+  static const String legacyIconAsset = 'assets/icons/app-icon-legacy.png';
+
+  /// Preview artwork matching the active alternate [iconName], or the primary
+  /// artwork when no bundled alternate is active.
+  static String assetFor(String? iconName) {
+    switch (iconName) {
+      case cuiteIconName:
+        return cuiteIconAsset;
+      case legacyIconName:
+        return legacyIconAsset;
+      default:
+        return defaultIconAsset;
+    }
+  }
 
   bool get _isSupported => !kIsWeb && (Platform.isIOS || Platform.isMacOS);
 

@@ -12,10 +12,11 @@ import FlutterMacOS
 /// Mac App Store releases — so the choice is also stored in `UserDefaults` and
 /// re-applied on the next launch by `applyPersistedIconIfNeeded()`.
 ///
-/// `NSImage(named:)` resolves the `AppIcon-Cuite` document the same way it
-/// would resolve an asset catalog entry: the Icon Composer `.icon` bundle is
-/// a target resource (`../ios/SolWatt/AppIcon-Cuite.icon`), so actool emits its
-/// renditions into `Assets.car` under the `AppIcon-Cuite` name.
+/// `NSImage(named:)` resolves the alternate `.icon` documents
+/// (`AppIcon-Cuite`, `AppIcon-Legacy`) the same way it would resolve an asset
+/// catalog entry: each Icon Composer `.icon` bundle is a target resource
+/// (`../ios/SolWatt/AppIcon-*.icon`), so actool emits its renditions into
+/// `Assets.car` under the document name.
 final class AppIconChannel {
   static let channelName = "dev.solsynth.solarwatt/app_icon"
   static let storedIconNameKey = "app_icon_name"

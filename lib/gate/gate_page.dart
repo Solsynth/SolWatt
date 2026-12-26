@@ -43,8 +43,8 @@ class _GatePageState extends ConsumerState<GatePage> {
   /// alternate icons (and any platform that cannot answer) keep the default.
   Future<void> _resolveIconAsset() async {
     final state = await AppIconService.instance.getState();
-    if (!mounted || state?.iconName != AppIconService.cuiteIconName) return;
-    setState(() => _iconAsset = AppIconService.cuiteIconAsset);
+    if (!mounted) return;
+    setState(() => _iconAsset = AppIconService.assetFor(state?.iconName));
   }
 
   /// Enters the shell exactly once, and only from a settled [AppAccess.ready].
@@ -146,14 +146,16 @@ class _GatePageState extends ConsumerState<GatePage> {
       _deviceCode = null;
     });
     try {
-      await ref.read(authenticatorProvider).signIn(
-        // The web needs a code approved while this waits; publishing it is what
-        // puts it on screen. The other platforms never call this.
-        onDeviceCode: (authorization) {
-          if (!mounted) return;
-          setState(() => _deviceCode = authorization);
-        },
-      );
+      await ref
+          .read(authenticatorProvider)
+          .signIn(
+            // The web needs a code approved while this waits; publishing it is what
+            // puts it on screen. The other platforms never call this.
+            onDeviceCode: (authorization) {
+              if (!mounted) return;
+              setState(() => _deviceCode = authorization);
+            },
+          );
       invalidateSessionScope(ref);
     } catch (error) {
       if (!mounted) return;

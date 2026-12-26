@@ -41,7 +41,7 @@ dependencies:
       # by path inside that checkout, so a floating HEAD resolves one package
       # from two sources ("at HEAD" vs "at <commit>") and version solving fails.
       # Bump all five refs together.
-      ref: 3ab66db2df57151a75c790f7d39f16b291565584
+      ref: 60b5c8b7fb1c8112015f0a0e176e1f6ea41ecbf4
   # The island_ui_foundation window frame renders with this Material fork's
   # widgets; theme it directly so the titlebar follows the app theme.
   material_ui: ^1.14.0
@@ -72,12 +72,12 @@ dependencies:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/solar_network_sdk
-      ref: 3ab66db2df57151a75c790f7d39f16b291565584
+      ref: 60b5c8b7fb1c8112015f0a0e176e1f6ea41ecbf4
   solar_network_foundation:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/solar_network_foundation
-      ref: 3ab66db2df57151a75c790f7d39f16b291565584
+      ref: 60b5c8b7fb1c8112015f0a0e176e1f6ea41ecbf4
   # The block editor for page bodies and written mail. Solar Network's fork of
   # AppFlowy 6.2, branded Island Editor (fixed content loss, Solar-aware
   # markdown, `Island*` public symbols); pages and mail share it so both
@@ -86,7 +86,7 @@ dependencies:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/island_editor
-      ref: 3ab66db2df57151a75c790f7d39f16b291565584
+      ref: 60b5c8b7fb1c8112015f0a0e176e1f6ea41ecbf4
   # Release update checks against the Solsynth Express distribution service
   # (the same package Solian wires): channel lookup, update check and the
   # release sheet with the per-platform installer.
@@ -94,7 +94,7 @@ dependencies:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/solsynth_express
-      ref: 3ab66db2df57151a75c790f7d39f16b291565584
+      ref: 60b5c8b7fb1c8112015f0a0e176e1f6ea41ecbf4
   file_picker: ^13.6.3
   http_parser: ^4.1.3
   # Mail bodies arrive as HTML. The dark-mode contrast pass rewrites inline
@@ -203,6 +203,7 @@ flutter:
     - assets/icons/icon.png
     - assets/icons/app-icon-default.png
     - assets/icons/app-icon-cuite.png
+    - assets/icons/app-icon-legacy.png
     - assets/i18n/en-US.json
     - assets/i18n/zh-CN.json
 
@@ -251,7 +252,6 @@ flutter_launcher_icons:
   ios: true
   image_path: "assets/icons/icon.png"
   min_sdk_android: 21
-  image_path_ios_dark_transparent: "assets/icons/icon-dark.png"
   remove_alpha_ios: true
   desaturate_tinted_to_grayscale_ios: true
   background_color_ios: "#ffffff"
@@ -262,15 +262,14 @@ flutter_launcher_icons:
     theme_color: "#f2be53"
   windows:
     generate: true
-    image_path: "assets/icons/icon.png"
+    image_path: "assets/icons/icon-padded.png"
     icon_size: 256
   macos:
     generate: true
     image_path: "assets/icons/icon-padded.png"
 
 flutter_native_splash:
-  image: "assets/icons/icon.png"
-  image_dark: "assets/icons/icon-dark.png"
+  image: "assets/icons/splash.png"
   color: "#ffffff"
   color_dark: "#121212"
 

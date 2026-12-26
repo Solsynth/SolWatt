@@ -1250,6 +1250,13 @@ class _AppIconSheet extends HookConsumerWidget {
               label: 'settingsAppIconCuite'.tr(),
             ),
           ),
+          Center(
+            child: iconTile(
+              name: AppIconService.legacyIconName,
+              asset: AppIconService.legacyIconAsset,
+              label: 'settingsAppIconLegacy'.tr(),
+            ),
+          ),
         ],
       ),
     );
