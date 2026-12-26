@@ -323,6 +323,10 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
   final Map<String, MailThread> _selection = {};
   bool _selectionMode = false;
 
+  /// True when the user extended a page-wide "select all" to cover every
+  /// conversation matching the active query across all pages.
+  bool _selectAllAcrossPages = false;
+
   @override
   void dispose() {
     _searchDebounce?.cancel();
@@ -339,6 +343,7 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
     _selectedThreadId = null;
     _selection.clear();
     _selectionMode = false;
+    _selectAllAcrossPages = false;
     _take = kThreadPageSize;
   }
 
@@ -349,12 +354,14 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
   void _selectThread(MailThread thread) {
     setState(() {
       _selectionMode = true;
+      _selectAllAcrossPages = false;
       _selection[thread.id] = thread;
     });
   }
 
   void _toggleSelected(MailThread thread) {
     setState(() {
+      _selectAllAcrossPages = false;
       if (_selection.remove(thread.id) == null) {
         _selection[thread.id] = thread;
       }
@@ -365,10 +372,18 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
     setState(() {
       _selection.clear();
       _selectionMode = false;
+      _selectAllAcrossPages = false;
     });
   }
 
   void _enterSelectionMode() => setState(() => _selectionMode = true);
+
+  void _selectAcrossPages() {
+    setState(() {
+      _selectionMode = true;
+      _selectAllAcrossPages = true;
+    });
+  }
 
   /// The title bar asked for a conversation: read it in the pane, or push it
   /// into a tab of its own when the tab stands for a full screen.
@@ -409,6 +424,7 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
         items.every((thread) => _selection.containsKey(thread.id));
     setState(() {
       _selectionMode = true;
+      _selectAllAcrossPages = false;
       if (allSelected) {
         _selection.clear();
         return;
@@ -419,31 +435,47 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
     });
   }
 
-  /// Runs [action] for every message of every ticked conversation, then drops
-  /// the selection and refreshes the list.
-  Future<void> _runOnSelection(
-    Future<void> Function(WattEngineClient client, MailEmail message) action, {
+  /// Runs a bulk [action] through the ElecPostal batch endpoint, targeting
+  /// either the explicitly ticked threads or every conversation matching the
+  /// active query when [_selectAllAcrossPages] is set.
+  Future<void> _runBatchAction({
+    required String action,
     required String success,
     String? folder,
   }) async {
+    final selectAll = _selectAllAcrossPages;
     final threads = _selection.values.toList(growable: false);
-    final count = threads.length;
+    if (!selectAll && threads.isEmpty) return;
+    final filter = _visibleQuery.filter;
+    final totalCount =
+        ref.read(threadsProvider(_visibleQuery)).value?.totalCount ??
+        threads.length;
+    final reportedCount = selectAll ? totalCount : threads.length;
     try {
       final client = ref.read(wattEngineClientProvider);
-      for (final thread in threads) {
-        // Whole conversations: the API mutates one message at a time, and a
-        // row action covers the conversation.
-        for (final message in await _threadMessages(ref, thread)) {
-          await action(client, message);
-        }
-      }
+      await client.batchEmails(
+        action: action,
+        folder: folder,
+        threadIds: selectAll
+            ? const []
+            : threads.map((t) => t.id).toList(growable: false),
+        selectAll: selectAll,
+        mailboxId: selectAll ? filter.mailboxId : null,
+        sourceFolder: selectAll ? filter.folder : null,
+        q: selectAll ? filter.q : null,
+        status: selectAll ? filter.status : null,
+        isFlagged: selectAll ? filter.isFlagged : null,
+        from: selectAll ? filter.from : null,
+        to: selectAll ? filter.to : null,
+        hasAttachments: selectAll ? filter.hasAttachments : null,
+      );
       if (!mounted) return;
       _clearSelection();
       invalidateMailSurfaces(ref);
       showSnackBar(
         success.tr(
           namedArgs: {
-            'count': '$count',
+            'count': '$reportedCount',
             if (folder != null) 'folder': mailFolderLabel(folder),
           },
         ),
@@ -454,38 +486,43 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
   }
 
   Future<void> _deleteSelection(BuildContext context) async {
+    final selectAll = _selectAllAcrossPages;
     final threads = _selection.values.toList(growable: false);
-    if (threads.isEmpty) return;
+    if (!selectAll && threads.isEmpty) return;
+    final totalCount =
+        ref.read(threadsProvider(_visibleQuery)).value?.totalCount ??
+        threads.length;
+    final count = selectAll ? totalCount : threads.length;
     // A selection that already sits in Trash is the permanent delete; any
     // other selection only moves to Trash, where it stays recoverable.
-    final permanent = threads.every(
-      (thread) => _messageLivesInTrash(ref, thread.latestMessage),
-    );
+    final permanent = selectAll
+        ? _visibleQuery.filter.folder == 'trash'
+        : threads.every(
+            (thread) => _messageLivesInTrash(ref, thread.latestMessage),
+          );
     final confirmed = await showConfirmAlert(
       (permanent
               ? 'deleteSelectionPermanentlyConfirm'
               : 'deleteSelectionConfirm')
-          .tr(namedArgs: {'count': '${threads.length}'}),
+          .tr(namedArgs: {'count': '$count'}),
       (permanent ? 'deleteEmailPermanently' : 'deleteEmail').tr(),
       icon: Symbols.delete,
       isDanger: true,
       confirmLabel: (permanent ? 'deleteEmailPermanently' : 'delete').tr(),
     );
     if (!confirmed) return;
-    await _runOnSelection(
-      (client, message) => permanent
-          ? client.deleteEmailPermanently(message.id)
-          : client.deleteEmail(message.id),
+    await _runBatchAction(
+      action: permanent ? 'delete_permanent' : 'delete',
       success: permanent
           ? 'selectionDeletedPermanently'
           : 'selectionMovedToTrash',
     );
   }
 
-  Future<void> _moveSelection(String folder) => _runOnSelection(
-    (client, message) => client.moveEmail(message.id, folder),
-    success: 'selectionMovedToFolder',
+  Future<void> _moveSelection(String folder) => _runBatchAction(
+    action: 'move',
     folder: folder,
+    success: 'selectionMovedToFolder',
   );
 
   void _onSearchChanged(String value) {
@@ -740,29 +777,53 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
           ),
         ),
         if (_selecting)
-          _MailSelectionBar(
-            count: _selection.length,
-            allVisibleSelected: _allVisibleSelected,
-            onToggleSelectAll: _toggleSelectAll,
-            onMarkRead: () => _runOnSelection(
-              (client, message) => client.markEmailRead(message.id),
-              success: 'selectionUpdated',
-            ),
-            onMarkUnread: () => _runOnSelection(
-              (client, message) => client.markEmailUnread(message.id),
-              success: 'selectionUpdated',
-            ),
-            onStar: () => _runOnSelection(
-              (client, message) => client.starEmail(message.id, starred: true),
-              success: 'selectionUpdated',
-            ),
-            onUnstar: () => _runOnSelection(
-              (client, message) => client.starEmail(message.id, starred: false),
-              success: 'selectionUpdated',
-            ),
-            onMove: (folder) => _moveSelection(folder),
-            onDelete: () => _deleteSelection(context),
-            onClose: _clearSelection,
+          Builder(
+            builder: (_) {
+              final query = (
+                filter: _emailFilter(mailboxId: mailboxId, folder: folder),
+                take: _take,
+              );
+              final page = ref.watch(threadsProvider(query)).value;
+              final loadedCount = page?.items.length ?? 0;
+              final totalCount = page?.totalCount ?? _selection.length;
+              final allVisibleSelected =
+                  loadedCount > 0 &&
+                  (page?.items.every(
+                        (thread) => _selection.containsKey(thread.id),
+                      ) ??
+                      false);
+              return _MailSelectionBar(
+                count: _selectAllAcrossPages ? totalCount : _selection.length,
+                totalCount: totalCount,
+                allVisibleSelected: allVisibleSelected,
+                selectAllAcrossPages: _selectAllAcrossPages,
+                canSelectAcrossPages:
+                    allVisibleSelected &&
+                    !_selectAllAcrossPages &&
+                    totalCount > loadedCount,
+                onToggleSelectAll: _toggleSelectAll,
+                onSelectAcrossPages: _selectAcrossPages,
+                onMarkRead: () => _runBatchAction(
+                  action: 'read',
+                  success: 'selectionUpdated',
+                ),
+                onMarkUnread: () => _runBatchAction(
+                  action: 'unread',
+                  success: 'selectionUpdated',
+                ),
+                onStar: () => _runBatchAction(
+                  action: 'star',
+                  success: 'selectionUpdated',
+                ),
+                onUnstar: () => _runBatchAction(
+                  action: 'unstar',
+                  success: 'selectionUpdated',
+                ),
+                onMove: (folder) => _moveSelection(folder),
+                onDelete: () => _deleteSelection(context),
+                onClose: _clearSelection,
+              );
+            },
           ),
       ],
     );
@@ -798,15 +859,6 @@ class _MailListWidgetState extends ConsumerState<_MailListWidget> {
       changes: [_selecting],
       child: content,
     );
-  }
-
-  /// Whether every conversation the list has loaded is ticked.
-  bool get _allVisibleSelected {
-    final items =
-        ref.read(threadsProvider(_visibleQuery)).value?.items ??
-        const <MailThread>[];
-    return items.isNotEmpty &&
-        items.every((thread) => _selection.containsKey(thread.id));
   }
 
   /// Phone chrome: one row, like the Drive browser's — the search-and-filter
@@ -1839,8 +1891,12 @@ class _MarkAllReadButton extends StatelessWidget {
 class _MailSelectionBar extends StatelessWidget {
   const _MailSelectionBar({
     required this.count,
+    required this.totalCount,
     required this.allVisibleSelected,
+    required this.selectAllAcrossPages,
+    required this.canSelectAcrossPages,
     required this.onToggleSelectAll,
+    required this.onSelectAcrossPages,
     required this.onMarkRead,
     required this.onMarkUnread,
     required this.onStar,
@@ -1851,8 +1907,12 @@ class _MailSelectionBar extends StatelessWidget {
   });
 
   final int count;
+  final int totalCount;
   final bool allVisibleSelected;
+  final bool selectAllAcrossPages;
+  final bool canSelectAcrossPages;
   final VoidCallback onToggleSelectAll;
+  final VoidCallback onSelectAcrossPages;
   final VoidCallback onMarkRead;
   final VoidCallback onMarkUnread;
   final VoidCallback onStar;
@@ -1868,7 +1928,7 @@ class _MailSelectionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final enabled = count > 0;
+    final enabled = count > 0 || selectAllAcrossPages;
 
     return Material(
       color: scheme.surfaceContainerLow,
@@ -1879,63 +1939,102 @@ class _MailSelectionBar extends StatelessWidget {
           4,
           4 + MediaQuery.paddingOf(context).bottom,
         ),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Text(
-                'threadsSelected'.tr(namedArgs: {'count': '$count'}),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            TextButton(
-              onPressed: onToggleSelectAll,
-              child: Text(
-                allVisibleSelected ? 'deselectAll'.tr() : 'selectAll'.tr(),
-              ),
-            ),
-            IconButton(
-              key: const ValueKey('mail-selection-delete'),
-              onPressed: enabled ? onDelete : null,
-              tooltip: 'delete'.tr(),
-              icon: Icon(Symbols.delete, color: scheme.error),
-            ),
-            PopupMenuButton<String>(
-              enabled: enabled,
-              tooltip: 'more'.tr(),
-              icon: const Icon(Symbols.more_vert),
-              onSelected: (value) {
-                if (value.startsWith(_moveValuePrefix)) {
-                  onMove(value.substring(_moveValuePrefix.length));
-                  return;
-                }
-                switch (value) {
-                  case 'read':
-                    onMarkRead();
-                  case 'unread':
-                    onMarkUnread();
-                  case 'star':
-                    onStar();
-                  case 'unstar':
-                    onUnstar();
-                }
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'read', child: Text('markRead'.tr())),
-                PopupMenuItem(value: 'unread', child: Text('markUnread'.tr())),
-                PopupMenuItem(value: 'star', child: Text('star'.tr())),
-                PopupMenuItem(value: 'unstar', child: Text('unstar'.tr())),
-                for (final folder in _moveTargets)
-                  PopupMenuItem(
-                    value: '$_moveValuePrefix$folder',
-                    child: Text(mailFolderLabel(folder)),
+            if (canSelectAcrossPages)
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const ValueKey('mail-select-all-across-pages'),
+                    onPressed: onSelectAcrossPages,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                    ),
+                    icon: const Icon(Symbols.select_all, size: 16),
+                    label: Text(
+                      'selectAllAcrossPages'.tr(
+                        namedArgs: {'total': '$totalCount'},
+                      ),
+                    ),
                   ),
+                ),
+              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    selectAllAcrossPages
+                        ? 'allPagesSelected'.tr(
+                            namedArgs: {'total': '$totalCount'},
+                          )
+                        : 'threadsSelected'.tr(namedArgs: {'count': '$count'}),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                TextButton(
+                  onPressed: onToggleSelectAll,
+                  child: Text(
+                    allVisibleSelected || selectAllAcrossPages
+                        ? 'deselectAll'.tr()
+                        : 'selectAll'.tr(),
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('mail-selection-delete'),
+                  onPressed: enabled ? onDelete : null,
+                  tooltip: 'delete'.tr(),
+                  icon: Icon(Symbols.delete, color: scheme.error),
+                ),
+                PopupMenuButton<String>(
+                  enabled: enabled,
+                  tooltip: 'more'.tr(),
+                  icon: const Icon(Symbols.more_vert),
+                  onSelected: (value) {
+                    if (value.startsWith(_moveValuePrefix)) {
+                      onMove(value.substring(_moveValuePrefix.length));
+                      return;
+                    }
+                    switch (value) {
+                      case 'read':
+                        onMarkRead();
+                      case 'unread':
+                        onMarkUnread();
+                      case 'star':
+                        onStar();
+                      case 'unstar':
+                        onUnstar();
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'read', child: Text('markRead'.tr())),
+                    PopupMenuItem(
+                      value: 'unread',
+                      child: Text('markUnread'.tr()),
+                    ),
+                    PopupMenuItem(value: 'star', child: Text('star'.tr())),
+                    PopupMenuItem(value: 'unstar', child: Text('unstar'.tr())),
+                    for (final folder in _moveTargets)
+                      PopupMenuItem(
+                        value: '$_moveValuePrefix$folder',
+                        child: Text(mailFolderLabel(folder)),
+                      ),
+                  ],
+                ),
+                IconButton(
+                  onPressed: onClose,
+                  tooltip: 'exitSelectionMode'.tr(),
+                  icon: const Icon(Symbols.close),
+                ),
               ],
-            ),
-            IconButton(
-              onPressed: onClose,
-              tooltip: 'exitSelectionMode'.tr(),
-              icon: const Icon(Symbols.close),
             ),
           ],
         ),

@@ -555,15 +555,51 @@ class _MailboxSectionState extends ConsumerState<_MailboxSection> {
 
   String? _resolvedMailboxId(List<MailMailbox> mailboxes, String? selectedId) {
     if (mailboxes.isEmpty) return null;
-    _selectedMailboxId ??= mailboxes.any((m) => m.id == selectedId)
-        ? selectedId
-        : mailboxes
-              .firstWhere(
-                (mailbox) => mailbox.isDefault,
-                orElse: () => mailboxes.first,
-              )
-              .id;
+    if (_selectedMailboxId == null ||
+        !mailboxes.any((m) => m.id == _selectedMailboxId)) {
+      _selectedMailboxId = mailboxes.any((m) => m.id == selectedId)
+          ? selectedId
+          : mailboxes
+                .firstWhere(
+                  (mailbox) => mailbox.isDefault,
+                  orElse: () => mailboxes.first,
+                )
+                .id;
+    }
     return _selectedMailboxId;
+  }
+
+  Future<void> _deleteMailbox(MailMailbox mailbox, String? mailHost) async {
+    final confirmed = await showConfirmAlert(
+      'deleteMailboxConfirm'.tr(
+        namedArgs: {'address': mailbox.fullAddress(mailHost)},
+      ),
+      'deleteMailbox'.tr(),
+      icon: Symbols.delete,
+      isDanger: true,
+      confirmLabel: 'delete'.tr(),
+    );
+    if (!confirmed || !mounted) return;
+    try {
+      await ref.read(wattEngineClientProvider).deleteMailbox(mailbox.id);
+      if (ref.read(selectedMailboxIdProvider) == mailbox.id) {
+        ref.read(selectedMailboxIdProvider.notifier).select(null);
+      }
+      if (mounted) {
+        setState(() => _selectedMailboxId = null);
+      }
+      ref.invalidate(mailboxesProvider);
+      ref.invalidate(mailCredentialsProvider);
+      ref.invalidate(mailBlockRulesProvider);
+      ref.invalidate(threadsProvider);
+      ref.invalidate(mailboxUnreadCountsProvider);
+      ref.invalidate(mailboxQuotaProvider(mailbox.id));
+      ref.invalidate(mailboxAliasesProvider(mailbox.id));
+      ref.invalidate(mailboxForwardingsProvider(mailbox.id));
+      if (mounted) showSnackBar('mailboxDeleted'.tr());
+    } catch (error) {
+      showSnackBar(error.toString());
+    }
   }
 
   Future<void> _createAlias(String mailboxId) async {
@@ -667,6 +703,7 @@ class _MailboxSectionState extends ConsumerState<_MailboxSection> {
             );
           }
           final mailboxId = _resolvedMailboxId(items, selectedId);
+          final mailbox = items.firstWhere((m) => m.id == mailboxId);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -699,6 +736,45 @@ class _MailboxSectionState extends ConsumerState<_MailboxSection> {
                 onCreate: () => _createForwarding(mailboxId),
                 onRemove: (forwarding) =>
                     _removeForwarding(forwarding, mailboxId),
+              ),
+              const SizedBox(height: SolSpace.md),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'deleteMailbox'.tr(),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: scheme.error,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'deleteMailboxDescription'.tr(),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: SolSpace.sm),
+                    TextButton.icon(
+                      key: const ValueKey('delete-mailbox-button'),
+                      onPressed: () => _deleteMailbox(mailbox, mailHost),
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.error,
+                      ),
+                      icon: const Icon(Symbols.delete, size: 18),
+                      label: Text('delete'.tr()),
+                    ),
+                  ],
+                ),
               ),
             ],
           );

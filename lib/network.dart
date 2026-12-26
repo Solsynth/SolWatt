@@ -1580,6 +1580,12 @@ class WattEngineClient {
     return MailMailbox.fromJson(response.data!);
   }
 
+  /// Permanently deletes a mailbox and all data owned by it.
+  Future<void> deleteMailbox(String mailboxId) => _request<void>(
+    'DELETE',
+    '$kElecPostalBase/mailboxes/${Uri.encodeComponent(mailboxId)}',
+  );
+
   Future<MailEmail> getEmail(String emailId) async {
     final response = await _get<Map<String, dynamic>>(
       '$kElecPostalBase/emails/$emailId',
@@ -1846,6 +1852,48 @@ class WattEngineClient {
 
   Future<void> markEmailUnread(String emailId) =>
       _request<void>('POST', '$kElecPostalBase/emails/$emailId/unread');
+
+  /// Runs a bulk action (`read`, `unread`, `star`, `unstar`, `move`, `delete`,
+  /// `delete_permanent`) against either explicit [threadIds]/[emailIds] or
+  /// every message matching the active query when [selectAll] is true.
+  /// Returns the number of affected messages.
+  Future<int> batchEmails({
+    required String action,
+    String? folder,
+    List<String> emailIds = const [],
+    List<String> threadIds = const [],
+    bool selectAll = false,
+    String? mailboxId,
+    String? sourceFolder,
+    String? q,
+    String? status,
+    bool? isFlagged,
+    String? from,
+    String? to,
+    bool? hasAttachments,
+  }) async {
+    final response = await _request<Map<String, dynamic>>(
+      'POST',
+      '$kElecPostalBase/emails/batch',
+      data: {
+        'action': action,
+        if (folder != null && folder.isNotEmpty) 'folder': folder,
+        if (emailIds.isNotEmpty) 'email_ids': emailIds,
+        if (threadIds.isNotEmpty) 'thread_ids': threadIds,
+        if (selectAll) 'select_all': true,
+        if (mailboxId != null && mailboxId.isNotEmpty) 'mailbox_id': mailboxId,
+        if (sourceFolder != null && sourceFolder.isNotEmpty)
+          'source_folder': sourceFolder,
+        if (q != null && q.isNotEmpty) 'q': q,
+        if (status != null && status.isNotEmpty) 'status': status,
+        'is_flagged': ?isFlagged,
+        if (from != null && from.isNotEmpty) 'from': from,
+        if (to != null && to.isNotEmpty) 'to': to,
+        'has_attachments': ?hasAttachments,
+      },
+    );
+    return (response.data?['affected'] as num?)?.toInt() ?? 0;
+  }
 
   /// Marks every unread message in scope read and reports how many changed.
   /// [mailboxId] narrows the sweep to one hosted address, [folder] to a single

@@ -134,31 +134,27 @@ class ContextualSidebar extends ConsumerWidget {
           ('spam', 'folderSpam'.tr(), Symbols.report_rounded),
           ('trash', 'folderTrash'.tr(), Symbols.delete_rounded),
         ];
-        return _SidebarIsland(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (id, label, icon) in folders)
-                WorkspaceListRow(
-                  compact: true,
-                  selected: selectedFolder == id,
-                  leading: Icon(icon, size: 16),
-                  title: Text(label),
-                  onTap: () {
-                    ref.read(selectedFolderProvider.notifier).select(id);
-                    onCloseDrawer?.call();
-                  },
-                ),
-            ],
-          ),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (id, label, icon) in folders)
+              WorkspaceListRow(
+                compact: true,
+                selected: selectedFolder == id,
+                leading: Icon(icon, size: 16),
+                title: Text(label),
+                onTap: () {
+                  ref.read(selectedFolderProvider.notifier).select(id);
+                  onCloseDrawer?.call();
+                },
+              ),
+          ],
         );
 
       case WorkspaceLens.todo:
-        return _SidebarIsland(
-          child: _IdeaskTree(
-            onOpenEntity: onOpenEntity,
-            onCloseDrawer: onCloseDrawer,
-          ),
+        return _IdeaskTree(
+          onOpenEntity: onOpenEntity,
+          onCloseDrawer: onCloseDrawer,
         );
       case WorkspaceLens.drive:
         final recentDriveFiles = ref
@@ -170,48 +166,39 @@ class ContextualSidebar extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _SidebarIsland(
-              child: WorkspaceListRow(
-                compact: true,
-                leading: const Icon(Symbols.folder_rounded, size: 16),
-                selected: driveMode == FileListMode.normal,
-                title: Text('allFiles'.tr()),
-                onTap: () {
-                  ref
-                      .read(driveBrowseModeProvider.notifier)
-                      .select(FileListMode.normal);
-                  // "All files" is the cloud pane's root, so a tap from a
-                  // nested folder brings the browser back to it.
-                  ref.read(driveRootRequestProvider.notifier).request();
-                  onCloseDrawer?.call();
-                },
-              ),
+            WorkspaceListRow(
+              compact: true,
+              leading: const Icon(Symbols.folder_rounded, size: 16),
+              selected: driveMode == FileListMode.normal,
+              title: Text('allFiles'.tr()),
+              onTap: () {
+                ref
+                    .read(driveBrowseModeProvider.notifier)
+                    .select(FileListMode.normal);
+                // "All files" is the cloud pane's root, so a tap from a
+                // nested folder brings the browser back to it.
+                ref.read(driveRootRequestProvider.notifier).request();
+                onCloseDrawer?.call();
+              },
             ),
             if (recentDriveFiles.isNotEmpty) ...[
               const SizedBox(height: SolSpace.md),
               _SectionLabel(label: 'recent'.tr().toUpperCase()),
               const SizedBox(height: SolSpace.xs),
-              _SidebarIsland(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final item in recentDriveFiles)
-                      WorkspaceListRow(
-                        compact: true,
-                        leading: Icon(item.domain.icon, size: 16),
-                        title: Text(item.title),
-                        onTap: () {
-                          onCloseDrawer?.call();
-                          if (onOpenEntity != null) {
-                            onOpenEntity!(item);
-                          } else {
-                            ref.read(peekProvider.notifier).open(item);
-                          }
-                        },
-                      ),
-                  ],
+              for (final item in recentDriveFiles)
+                WorkspaceListRow(
+                  compact: true,
+                  leading: Icon(item.domain.icon, size: 16),
+                  title: Text(item.title),
+                  onTap: () {
+                    onCloseDrawer?.call();
+                    if (onOpenEntity != null) {
+                      onOpenEntity!(item);
+                    } else {
+                      ref.read(peekProvider.notifier).open(item);
+                    }
+                  },
                 ),
-              ),
             ],
           ],
         );
@@ -224,52 +211,38 @@ class ContextualSidebar extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _SidebarIsland(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final lens in [
-                    WorkspaceLens.mail,
-                    if (showIdeask) WorkspaceLens.todo,
-                    WorkspaceLens.drive,
-                  ])
-                    WorkspaceListRow(
-                      compact: true,
-                      leading: Icon(lens.icon, size: 16),
-                      title: Text(lens.label),
-                      onTap: () {
-                        onSelectLens(lens);
-                        onCloseDrawer?.call();
-                      },
-                    ),
-                ],
+            for (final lens in [
+              WorkspaceLens.mail,
+              if (showIdeask) WorkspaceLens.todo,
+              WorkspaceLens.drive,
+            ])
+              WorkspaceListRow(
+                compact: true,
+                leading: Icon(lens.icon, size: 16),
+                title: Text(lens.label),
+                onTap: () {
+                  onSelectLens(lens);
+                  onCloseDrawer?.call();
+                },
               ),
-            ),
             if (recent.isNotEmpty) ...[
               const SizedBox(height: SolSpace.md),
               _SectionLabel(label: 'recent'.tr().toUpperCase()),
               const SizedBox(height: SolSpace.xs),
-              _SidebarIsland(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final item in recent.take(5))
-                      WorkspaceListRow(
-                        compact: true,
-                        leading: Icon(item.domain.icon, size: 16),
-                        title: Text(item.title),
-                        onTap: () {
-                          onCloseDrawer?.call();
-                          if (onOpenEntity != null) {
-                            onOpenEntity!(item);
-                          } else {
-                            ref.read(peekProvider.notifier).open(item);
-                          }
-                        },
-                      ),
-                  ],
+              for (final item in recent.take(5))
+                WorkspaceListRow(
+                  compact: true,
+                  leading: Icon(item.domain.icon, size: 16),
+                  title: Text(item.title),
+                  onTap: () {
+                    onCloseDrawer?.call();
+                    if (onOpenEntity != null) {
+                      onOpenEntity!(item);
+                    } else {
+                      ref.read(peekProvider.notifier).open(item);
+                    }
+                  },
                 ),
-              ),
             ],
           ],
         );
@@ -634,116 +607,106 @@ class _FavoritesSectionState extends ConsumerState<_FavoritesSection> {
     final empty = widget.favorites.isEmpty;
     final expanded = _expandedOverride ?? !empty;
 
-    return _SidebarIsland(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(SolRadius.sm),
-            onTap: () => setState(() => _expandedOverride = !expanded),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: SolSpace.sm,
-                vertical: 6,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    expanded ? Symbols.arrow_drop_down : Symbols.arrow_right,
-                    size: 16,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(SolRadius.sm),
+          onTap: () => setState(() => _expandedOverride = !expanded),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SolSpace.sm,
+              vertical: 6,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  expanded ? Symbols.arrow_drop_down : Symbols.arrow_right,
+                  size: 16,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 2),
+                Text(
+                  'favorites'.tr(),
+                  style: text.labelSmall?.copyWith(
                     color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
                   ),
-                  const SizedBox(width: 2),
-                  Text(
-                    'favorites'.tr(),
-                    style: text.labelSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.5,
+                ),
+                if (!empty) ...[
+                  const SizedBox(width: SolSpace.xs),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHigh,
+                      borderRadius: SolRadius.pillRadius,
+                    ),
+                    child: Text(
+                      '${widget.favorites.length}',
+                      style: text.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                  if (!empty) ...[
-                    const SizedBox(width: SolSpace.xs),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainerHigh,
-                        borderRadius: SolRadius.pillRadius,
-                      ),
-                      child: Text(
-                        '${widget.favorites.length}',
-                        style: text.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (empty && !expanded) ...[
-                    const SizedBox(width: SolSpace.xs),
-                    Expanded(
-                      child: Text(
-                        'noFavoritesShort'.tr(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant.withValues(
-                            alpha: 0.72,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
-              ),
+                if (empty && !expanded) ...[
+                  const SizedBox(width: SolSpace.xs),
+                  Expanded(
+                    child: Text(
+                      'noFavoritesShort'.tr(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant.withValues(alpha: 0.72),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          if (expanded) ...[
-            const SizedBox(height: SolSpace.xxs),
-            if (empty)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: SolSpace.sm,
-                  vertical: SolSpace.xs,
+        ),
+        if (expanded) ...[
+          const SizedBox(height: SolSpace.xxs),
+          if (empty)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: SolSpace.sm,
+                vertical: SolSpace.xs,
+              ),
+              child: Text(
+                'noFavoritesShort'.tr(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            )
+          else
+            for (final item in widget.favorites)
+              WorkspaceListRow(
+                compact: true,
+                leading: Icon(item.domain.icon, size: 16, color: scheme.primary),
+                title: Text(item.title),
+                subtitle:
+                    item.domain == WorkspaceDomain.drive &&
+                        (item.subtitle?.isNotEmpty ?? false)
+                    ? Text(item.subtitle!)
+                    : null,
+                trailing: IconButton(
+                  icon: const Icon(Symbols.star_rounded, size: 15),
+                  tooltip: 'removeFromFavorites'.tr(),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => toggleFavoriteEntity(ref, item),
                 ),
-                child: Text(
-                  'noFavoritesShort'.tr(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              )
-            else
-              for (final item in widget.favorites)
-                WorkspaceListRow(
-                  compact: true,
-                  leading: Icon(
-                    item.domain.icon,
-                    size: 16,
-                    color: scheme.primary,
-                  ),
-                  title: Text(item.title),
-                  subtitle:
-                      item.domain == WorkspaceDomain.drive &&
-                          (item.subtitle?.isNotEmpty ?? false)
-                      ? Text(item.subtitle!)
-                      : null,
-                  trailing: IconButton(
-                    icon: const Icon(Symbols.star_rounded, size: 15),
-                    tooltip: 'removeFromFavorites'.tr(),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => toggleFavoriteEntity(ref, item),
-                  ),
-                  onTap: () => widget.onOpenEntity(item),
-                ),
-          ],
+                onTap: () => widget.onOpenEntity(item),
+              ),
         ],
-      ),
+      ],
     );
   }
 }

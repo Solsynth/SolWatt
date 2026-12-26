@@ -65,8 +65,40 @@ class _FakeMailClient extends WattEngineClient {
   final permanentlyDeleted = <String>[];
   final moved = <(String, String)>[];
   final emptiedTrash = <String>[];
+  final batchCalls = <({String action, List<String> threadIds, bool selectAll, String? folder, String? sourceFolder})>[];
   final threadQueries =
       <({String? mailboxId, String? folder, String? q, bool? isFlagged})>[];
+
+  @override
+  Future<int> batchEmails({
+    required String action,
+    String? folder,
+    List<String> emailIds = const [],
+    List<String> threadIds = const [],
+    bool selectAll = false,
+    String? mailboxId,
+    String? sourceFolder,
+    String? q,
+    String? status,
+    bool? isFlagged,
+    String? from,
+    String? to,
+    bool? hasAttachments,
+  }) async {
+    batchCalls.add((
+      action: action,
+      threadIds: threadIds,
+      selectAll: selectAll,
+      folder: folder,
+      sourceFolder: sourceFolder,
+    ));
+    if (action == 'delete') {
+      deleted.addAll(threadIds);
+    } else if (action == 'delete_permanent') {
+      permanentlyDeleted.addAll(threadIds);
+    }
+    return threadIds.length;
+  }
 
   @override
   Future<void> deleteEmail(String emailId) async {
@@ -331,7 +363,7 @@ void main() {
     // The ticked conversations leave the Inbox for Trash in one action: the
     // bar's delete plus the dialog's confirmation.
     await _deleteSelection(tester, 'Delete');
-    expect(client.deleted, ['e-1', 'e-2']);
+    expect(client.deleted, ['thread-e-1', 'thread-e-2']);
     expect(client.permanentlyDeleted, isEmpty);
     expect(find.text('Moved 2 conversations to Trash.'), findsOneWidget);
 
@@ -345,8 +377,8 @@ void main() {
     await tester.tap(find.text('Select All'));
     await tester.pumpAndSettle();
     await _deleteSelection(tester, 'Delete permanently');
-    expect(client.permanentlyDeleted, ['e-3']);
-    expect(client.deleted, ['e-1', 'e-2']);
+    expect(client.permanentlyDeleted, ['thread-e-3']);
+    expect(client.deleted, ['thread-e-1', 'thread-e-2']);
     expect(find.text('Permanently deleted 1 conversations.'), findsOneWidget);
     await _settleMail(tester);
 
