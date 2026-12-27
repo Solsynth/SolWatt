@@ -88,13 +88,15 @@ done
 cd "$CI_PRIMARY_REPOSITORY_PATH"
 flutter build ios --config-only $dart_defines
 
-# Xcode Cloud archives with automatic package resolution disabled, so the
-# checked-in Package.resolved has to match the generated SPM graph exactly.
-# Resolve after --config-only has regenerated the Flutter plugin package, so a
-# dependency bump cannot fail the archive with "out-of-date resolved file".
+# Xcode Cloud archives Runner.xcworkspace with automatic package resolution
+# disabled, so the workspace's Package.resolved has to match the generated SPM
+# graph exactly. Resolve against the workspace (not the project: that writes
+# SolWatt.xcodeproj/project.xcworkspace's copy) after --config-only has
+# regenerated the Flutter plugin package, so a dependency bump cannot fail the
+# archive with "out-of-date resolved file".
 echo "=== Resolving Swift packages ==="
 cd ios
-xcodebuild -resolvePackageDependencies -project SolWatt.xcodeproj -scheme Runner
+xcodebuild -resolvePackageDependencies -workspace Runner.xcworkspace -scheme Runner
 
 echo "=== Script finished successfully ==="
 exit 0
