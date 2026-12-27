@@ -12,7 +12,7 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, (call) async {
           expect(call.method, 'getIconState');
-          return {'supported': true, 'current': AppIconService.cuiteIconName};
+          return {'supported': true, 'current': AppIconService.legacyIconName};
         });
     addTearDown(
       () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -20,27 +20,22 @@ void main() {
     );
 
     final state = await AppIconService.instance.getState();
-    expect(state?.iconName, AppIconService.cuiteIconName);
+    expect(state?.iconName, AppIconService.legacyIconName);
     expect(state?.isPrimary, isFalse);
     // The surface that shows the icon maps that name to this artwork.
-    expect(AppIconService.cuiteIconAsset, 'assets/icons/app-icon-cuite.png');
-    expect(
-      AppIconService.assetFor(AppIconService.cuiteIconName),
-      'assets/icons/app-icon-cuite.png',
-    );
-  });
-
-  test('maps the legacy alternate to its preview artwork', () {
-    expect(AppIconService.legacyIconName, 'AppIcon-Legacy');
     expect(AppIconService.legacyIconAsset, 'assets/icons/app-icon-legacy.png');
     expect(
       AppIconService.assetFor(AppIconService.legacyIconName),
       'assets/icons/app-icon-legacy.png',
     );
+  });
+
+  test('maps unknown alternates to the primary artwork', () {
     expect(
-      AppIconService.assetFor(AppIconService.legacyIconName),
-      isNot(AppIconService.defaultIconAsset),
+      AppIconService.assetFor('AppIcon-Removed'),
+      AppIconService.defaultIconAsset,
     );
+    expect(AppIconService.assetFor(null), AppIconService.defaultIconAsset);
   });
 
   test('reports the primary icon when the runner has none active', () async {
@@ -56,7 +51,7 @@ void main() {
     final state = await AppIconService.instance.getState();
     expect(state?.isPrimary, isTrue);
     expect(
-      AppIconService.defaultIconAsset,
+      AppIconService.assetFor(state?.iconName),
       'assets/icons/app-icon-default.png',
     );
   });

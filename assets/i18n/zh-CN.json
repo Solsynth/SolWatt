@@ -28,7 +28,6 @@
   "settingsAppIconStyle": "图标样式",
   "settingsAppIconDescription": "在主屏幕与程序坞中显示的图标。",
   "settingsAppIconDefault": "默认",
-  "settingsAppIconCuite": "Cuite",
   "settingsAppIconLegacy": "Legacy",
   "settingsAppIconApplied": "应用图标已更新",
   "settingsAppIconFailed": "无法更改应用图标。",

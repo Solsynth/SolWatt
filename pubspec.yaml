@@ -41,7 +41,7 @@ dependencies:
       # by path inside that checkout, so a floating HEAD resolves one package
       # from two sources ("at HEAD" vs "at <commit>") and version solving fails.
       # Bump all five refs together.
-      ref: ac9b66d7c7a3a1e3a9fb78119e8c02fec9ef89ee
+      ref: 4bba225ae1f4a3eb98fdfa39d205e1976759f1b4
   # The island_ui_foundation window frame renders with this Material fork's
   # widgets; theme it directly so the titlebar follows the app theme.
   material_ui: ^1.14.0
@@ -72,12 +72,12 @@ dependencies:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/solar_network_sdk
-      ref: ac9b66d7c7a3a1e3a9fb78119e8c02fec9ef89ee
+      ref: 4bba225ae1f4a3eb98fdfa39d205e1976759f1b4
   solar_network_foundation:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/solar_network_foundation
-      ref: ac9b66d7c7a3a1e3a9fb78119e8c02fec9ef89ee
+      ref: 4bba225ae1f4a3eb98fdfa39d205e1976759f1b4
   # The block editor for page bodies and written mail. Solar Network's fork of
   # AppFlowy 6.2, branded Island Editor (fixed content loss, Solar-aware
   # markdown, `Island*` public symbols); pages and mail share it so both
@@ -86,7 +86,7 @@ dependencies:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/island_editor
-      ref: ac9b66d7c7a3a1e3a9fb78119e8c02fec9ef89ee
+      ref: 4bba225ae1f4a3eb98fdfa39d205e1976759f1b4
   # Release update checks against the Solsynth Express distribution service
   # (the same package Solian wires): channel lookup, update check and the
   # release sheet with the per-platform installer.
@@ -94,7 +94,7 @@ dependencies:
     git:
       url: https://src.solsynth.dev/SoSYS/Socommon.git
       path: packages/solsynth_express
-      ref: ac9b66d7c7a3a1e3a9fb78119e8c02fec9ef89ee
+      ref: 4bba225ae1f4a3eb98fdfa39d205e1976759f1b4
   file_picker: ^13.6.3
   http_parser: ^4.1.3
   # Mail bodies arrive as HTML. The dark-mode contrast pass rewrites inline
@@ -146,7 +146,7 @@ dependencies:
   flutter_svg: ^2.5.1
   gap: ^3.1.1
   gal: ^3.0.2
-  image: ^4.14.0
+  image: ^4.15.1
   media_kit: ^1.2.6
   media_kit_libs_video: ^1.0.7
   media_kit_video: ^2.0.1
@@ -202,7 +202,6 @@ flutter:
     - assets/images/media-offline.webp
     - assets/icons/icon.png
     - assets/icons/app-icon-default.png
-    - assets/icons/app-icon-cuite.png
     - assets/icons/app-icon-legacy.png
     - assets/i18n/en-US.json
     - assets/i18n/zh-CN.json

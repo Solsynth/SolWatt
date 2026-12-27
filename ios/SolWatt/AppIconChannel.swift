@@ -5,9 +5,9 @@ import UIKit
 /// to the Flutter side over the `dev.solsynth.solarwatt/app_icon` channel.
 ///
 /// Alternate icons ship as Icon Composer `.icon` bundles next to
-/// `Assets.xcassets` (`AppIcon-Cuite`, `AppIcon-Legacy`); each document is
-/// compiled into the asset catalog and actool writes the matching
-/// `CFBundleAlternateIcons` entry into the built `Info.plist` (see
+/// `Assets.xcassets` (`AppIcon-Legacy`); each document is compiled into the
+/// asset catalog and actool writes the matching `CFBundleAlternateIcons` entry
+/// into the built `Info.plist` (see
 /// `ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS`).
 final class AppIconChannel {
     static let channelName = "dev.solsynth.solarwatt/app_icon"

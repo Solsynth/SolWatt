@@ -11,7 +11,6 @@
 		331C808B294A63AB00263BE5 /* SolWattTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* SolWattTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		55BD7B26EA0D8949F0D4DEF0 /* Pods_SolWatt.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B9D6F31153C151269029D421 /* Pods_SolWatt.framework */; };
-		7345E5EE306D7E8C00E25B0A /* AppIcon-Cuite.icon in Resources */ = {isa = PBXBuildFile; fileRef = 7345E5ED306D7E8C00E25B0A /* AppIcon-Cuite.icon */; };
 		7345E5F2306D7E8C00E25B0A /* AppIcon-Legacy.icon in Resources */ = {isa = PBXBuildFile; fileRef = 7345E5F1306D7E8C00E25B0A /* AppIcon-Legacy.icon */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
@@ -55,7 +54,6 @@
 		47720B152B6A7DB5536CFC8A /* Pods-SolWattTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SolWattTests.release.xcconfig"; path = "Target Support Files/Pods-SolWattTests/Pods-SolWattTests.release.xcconfig"; sourceTree = "<group>"; };
 		4A8119D6843C88F903BA6E50 /* Pods-SolWatt.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SolWatt.debug.xcconfig"; path = "Target Support Files/Pods-SolWatt/Pods-SolWatt.debug.xcconfig"; sourceTree = "<group>"; };
 		627E7EAD421C4445CFEEE456 /* Pods-SolWatt.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SolWatt.profile.xcconfig"; path = "Target Support Files/Pods-SolWatt/Pods-SolWatt.profile.xcconfig"; sourceTree = "<group>"; };
-		7345E5ED306D7E8C00E25B0A /* AppIcon-Cuite.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "AppIcon-Cuite.icon"; sourceTree = "<group>"; };
 		7345E5F1306D7E8C00E25B0A /* AppIcon-Legacy.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "AppIcon-Legacy.icon"; sourceTree = "<group>"; };
 		73F96B4E3067909100F9FFF3 /* SolWatt.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SolWatt.entitlements; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* SolWatt-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "SolWatt-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -165,7 +163,6 @@
 		97C146F01CF9000F007C117D /* SolWatt */ = {
 			isa = PBXGroup;
 			children = (
-				7345E5ED306D7E8C00E25B0A /* AppIcon-Cuite.icon */,
 				7345E5F1306D7E8C00E25B0A /* AppIcon-Legacy.icon */,
 				73F96B4E3067909100F9FFF3 /* SolWatt.entitlements */,
 				97C146FA1CF9000F007C117D /* Main.storyboard */,
@@ -283,7 +280,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7345E5EE306D7E8C00E25B0A /* AppIcon-Cuite.icon in Resources */,
 				7345E5F2306D7E8C00E25B0A /* AppIcon-Legacy.icon in Resources */,
 				97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */,
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,

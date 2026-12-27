@@ -13,8 +13,8 @@ import FlutterMacOS
 /// re-applied on the next launch by `applyPersistedIconIfNeeded()`.
 ///
 /// `NSImage(named:)` resolves the alternate `.icon` documents
-/// (`AppIcon-Cuite`, `AppIcon-Legacy`) the same way it would resolve an asset
-/// catalog entry: each Icon Composer `.icon` bundle is a target resource
+/// (`AppIcon-Legacy`) the same way it would resolve an asset catalog entry:
+/// each Icon Composer `.icon` bundle is a target resource
 /// (`../ios/SolWatt/AppIcon-*.icon`), so actool emits its renditions into
 /// `Assets.car` under the document name.
 final class AppIconChannel {
